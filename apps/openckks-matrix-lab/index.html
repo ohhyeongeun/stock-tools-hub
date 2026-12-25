@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpenCKKS Matrix Lab | 동형암호 CKKS 행렬곱 실습실</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <meta name="referrer" content="no-referrer" />
+  <link rel="stylesheet" href="../lab.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="app-header">
+      <div>
+        <p class="eyebrow">openckks-matrix-lab · MIT License · Python / Lean 4</p>
+        <h1>OpenCKKS Matrix Lab · 동형암호 대각 SIMD 실습실</h1>
+        <p class="subtitle">4세대 동형암호 CKKS(근사 실수 연산)의 원소별(Naive) vs 대각 패킹(Halevi–Shoup SIMD) 행렬곱 벤치마크 비교 및 선형 계층 + 2차 다항 활성화 근사(<code>0.5 + 0.25u + 0.0625u²</code>) 오차 실험실.</p>
+      </div>
+      <div class="header-actions">
+        <span class="badge warn">교육·시각화 전용</span>
+        <button id="theme-btn" type="button">다크</button>
+      </div>
+    </header>
+
+    <div class="disclaimer"><strong>보안 경고:</strong> 본 실습실은 교육·연구용 시각화 프로토타입이며 상용 암호화가 아닙니다. 실제 민감한 금융·개인 데이터 보호에 사용하지 마세요.</div>
+
+    <div class="kpi-grid" id="kpi-grid"></div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>벤치마크 비교 (실측 Linux VM 데이터)</h2>
+        <div class="form-row">
+          <label class="field">Ring N × Matrix d 조합
+            <select id="bench-filter">
+              <option value="all">전체 (N=16/32/64, d=4/8)</option>
+              <option value="16-4">N=16, d=4</option>
+              <option value="32-4">N=32, d=4</option>
+              <option value="32-8">N=32, d=8</option>
+              <option value="64-8" selected>N=64, d=8</option>
+            </select>
+          </label>
+          <label class="field">비교 지표
+            <select id="bench-metric">
+              <option value="ms">평가 시간 (ms)</option>
+              <option value="exp">암호문 확장률 (×)</option>
+              <option value="mul">평문-암호문 곱셈 수</option>
+            </select>
+          </label>
+        </div>
+        <div class="chart-box" id="bench-chart"></div>
+      </div>
+
+      <div class="card">
+        <h2>암호화 AI 레이어 근사 (Wx + b → 2차 활성화)</h2>
+        <div class="form-row">
+          <label class="field">입력 x₁: <span id="v-x1">0.80</span>
+            <input type="range" id="in-x1" min="-2.0" max="2.0" step="0.1" value="0.8" />
+          </label>
+          <label class="field">입력 x₂: <span id="v-x2">-0.50</span>
+            <input type="range" id="in-x2" min="-2.0" max="2.0" step="0.1" value="-0.5" />
+          </label>
+        </div>
+        <div class="form-row">
+          <label class="field">스케일 비트 (log₂ Δ): <span id="v-bits">20 bits</span>
+            <input type="range" id="in-bits" min="10" max="30" step="1" value="20" />
+          </label>
+        </div>
+        <div class="chart-box" id="act-chart"></div>
+        <p class="muted mt-8" id="act-note"></p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>원본 벤치마크 수치표 (<code>data/benchmark_results.json</code>)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th class="num">Ring N</th><th class="num">Matrix d</th><th>전략</th><th class="num">입력 암호문</th><th class="num">곱셈 수</th><th class="num">회전(rot)</th><th class="num">시간 (ms)</th><th class="num">확장률</th><th class="num">최대 오차</th></tr></thead>
+          <tbody id="bench-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Lean 4 형식 검증 범위 & 출처</h2>
+      <p class="muted" style="margin-top:0;"><code>lean/HomomorphicInvariants.lean</code> (Lean 4.37.1, <code>sorry</code> 0개): <code>decrypt_hAdd</code>, <code>decrypt_hScale</code>, <code>hAdd_comm</code>, <code>hAdd_assoc</code>, <code>decrypt_affine</code>, <code>decrypt_dot2</code> 대수적 준동형 불변성 검증.</p>
+      <p class="muted mb-0">출처: 지디넷코리아(ZDNet Korea) 방은주 기자, <em>"[보안리더] 천정희 서울대 교수 '동형암호, 4세대부터 우리가 세계 최고'"</em> (2026-05-05) · CKKS+ (CRYPTO 2024: Bae–Cheon–Hanrot–Park–Stehlé).</p>
+    </div>
+
+    <footer class="app-footer">
+      <span>원본 저장소: <a href="https://github.com/ohhyeongeun/openckks-matrix-lab" target="_blank" rel="noopener noreferrer">ohhyeongeun/openckks-matrix-lab</a> (MIT License)</span>
+      <span>© 2026 ohhyeongeun · 교육용</span>
+    </footer>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

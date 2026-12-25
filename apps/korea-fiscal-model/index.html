@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Korea Fiscal Model | 재정준칙·국민연금·Lean 4 검증 랩</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <meta name="referrer" content="no-referrer" />
+  <link rel="stylesheet" href="../lab.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="app-header">
+      <div>
+        <p class="eyebrow">korea-fiscal-model · Apache-2.0 · Python / Lean 4</p>
+        <h1>대한민국 재정준칙 · 국민연금 · Aaron 조건 시뮬레이터</h1>
+        <p class="subtitle"><code>KoreaFiscalModel.lean</code>에서 Lean 4 + Mathlib로 형식 검증한 6대 재정·연금 동학 정리를 브라우저에서 수치 실험하고, 2025~2026년 공식 수치 기반 국민연금 적립기금 경로와 PAYG 균형 보험료율을 확인합니다.</p>
+      </div>
+      <div class="header-actions">
+        <span class="badge">형식 검증 동학</span>
+        <button id="theme-btn" type="button">다크</button>
+      </div>
+    </header>
+
+    <div class="disclaimer"><strong>안내:</strong> 본 시뮬레이터는 정책·거시 학습용 단순화 모형(교육·참고용)이며, 공식 정부 추계(국민연금 재정계산위원회 등)와 세부 인구 코호트 가정 차이가 있습니다. 기준 수치(README): 개혁안 13%·43%·수익률 5.5% 가정 시 2071년 소진, 2027년안 국가채무/GDP 48.3%, 2025년 합계출산율 0.80명, 2030년 이자비용/GDP 전망 1.5%.</div>
+
+    <div class="kpi-grid" id="kpi-grid"></div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>국민연금 적립기금 & PAYG 수지균형 파라미터</h2>
+        <div class="form-row">
+          <label class="field">보험료율 (%): <span id="v-contrib">13.0%</span>
+            <input type="range" id="in-contrib" min="9" max="24" step="0.5" value="13" />
+          </label>
+          <label class="field">명목 소득대체율 (%): <span id="v-replace">43.0%</span>
+            <input type="range" id="in-replace" min="30" max="55" step="0.5" value="43" />
+          </label>
+        </div>
+        <div class="form-row">
+          <label class="field">연 기금수익률 (%): <span id="v-ret">5.5%</span>
+            <input type="range" id="in-ret" min="2.0" max="8.0" step="0.1" value="5.5" />
+          </label>
+          <label class="field">노년부양비 (수급자/가입자, 배): <span id="v-dep">0.45</span>
+            <input type="range" id="in-dep" min="0.20" max="1.20" step="0.01" value="0.45" />
+          </label>
+        </div>
+        <div class="form-row">
+          <label class="field">임금총액 증가율 (PAYG 내재수익률, %): <span id="v-wage">1.8%</span>
+            <input type="range" id="in-wage" min="-2.0" max="5.0" step="0.1" value="1.8" />
+          </label>
+          <label class="field">초기 기금 규모 (조 원): <span id="v-fund0">1,200조</span>
+            <input type="range" id="in-fund0" min="500" max="2000" step="50" value="1200" />
+          </label>
+        </div>
+        <div class="btn-group mt-8">
+          <button type="button" class="primary" id="btn-reform">개혁 기준 (13% / 43% / 5.5%)</button>
+          <button type="button" id="btn-old">구 제도 (9% / 40% / 4.5%)</button>
+          <button type="button" id="btn-highret">수익률 제고 (13% / 43% / 6.5%)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>적립기금 장기 경로 (단순화 연차 재귀식, 조 원)</h2>
+        <div class="chart-box" id="fund-chart"></div>
+        <p class="muted mt-8" id="fund-note"></p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>노년부양비 변화에 따른 필요 부과방식(PAYG) 균형 보험료율</h2>
+      <p class="muted" style="margin-top:0;">정리 2: <code>c* = 소득대체율 × 부양비</code> (부양비에 대한 엄격한 단조성)</p>
+      <div class="table-wrap" id="payg-table"></div>
+    </div>
+
+    <div class="card">
+      <h2><code>KoreaFiscalModel.lean</code> 형식 검증 6대 정리 요약</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>정리 / 영역</th><th>핵심 수식 · 함의</th><th>비교 지표</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>이산시간 국가채무 안정화</td><td><code>pb* = ((r − g) / (1 + g)) · b*</code> 필요충분조건</td><td>r &gt; g ⇒ pb* &gt; 0 필요</td></tr>
+            <tr><td>2</td><td>부과방식(PAYG) 수지균형</td><td><code>필요 보험료율 = 소득대체율 × 부양비</code></td><td>부양비 상승 시 엄격 단조 증가</td></tr>
+            <tr><td>3</td><td>적립기금 재귀식 단조성</td><td>수익률·보험료율 상승 ⇒ 소진 시점 지연</td><td>단조성 형식 검증 완료</td></tr>
+            <tr><td>4</td><td>채무 동학 닫힌형 해</td><td><code>|q| &lt; 1 (r &lt; g)</code>에서 고정점 수렴</td><td>수렴 조건 명시화</td></tr>
+            <tr><td>5</td><td>Aaron 조건</td><td>PAYG 내재수익률 = 임금총액 증가율</td><td>인구 감소 시 음수 가능</td></tr>
+            <tr><td>6</td><td>안정화 수지 민감도</td><td>금리/성장 충격에 대한 <code>pb*</code> 선형 반응</td><td>재정준칙 스트레스 테스트</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <footer class="app-footer">
+      <span>원본 저장소: <a href="https://github.com/ohhyeongeun/korea-fiscal-model" target="_blank" rel="noopener noreferrer">ohhyeongeun/korea-fiscal-model</a> (Apache-2.0)</span>
+      <span>연계 시뮬레이터: <a href="../ecos-fiscal-research/">ECOS r−g 시뮬레이터</a></span>
+    </footer>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
