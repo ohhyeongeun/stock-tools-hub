@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quant Portfolio Audit | 포트폴리오 퀀트 검수·최적화</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <meta name="referrer" content="no-referrer" />
+  <link rel="stylesheet" href="../lab.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="app-header">
+      <div>
+        <p class="eyebrow">quant-portfolio-audit · Apache-2.0 · NumPy CLI Companion</p>
+        <h1>Quant Portfolio Audit · 포트폴리오 퀀트 검수기</h1>
+        <p class="subtitle">CAGR·Sharpe·Sortino·MDD·역사적 VaR/CVaR(95/99%)·베타·알파·추적오차·HHI 집중도·리스크 기여도·상관행렬 검수와 최소분산/리스크 패리티/최대샤프 최적화, 리밸런싱 백테스트 및 Markdown 리포트 생성.</p>
+      </div>
+      <div class="header-actions">
+        <span class="badge good">CSV 업로드 / 합성 데모</span>
+        <button id="theme-btn" type="button">다크</button>
+      </div>
+    </header>
+
+    <div class="disclaimer"><strong>안내:</strong> 교육·검수 목적이며 투자 조언이 아닙니다. 기본 내장 데이터는 결정적 시드로 생성한 <strong>합성 데이터</strong>입니다. 사용자 CSV는 브라우저 메모리에서만 처리되며 외부로 전송되지 않습니다.</div>
+
+    <div class="card">
+      <h2>데이터 & 파라미터</h2>
+      <div class="form-row">
+        <label class="field">가격 CSV 업로드 (date,자산1,...,BENCH)
+          <input type="file" id="prices-file" accept=".csv" />
+        </label>
+        <label class="field">무위험 수익률 (연, %): <span id="v-rf">3.0%</span>
+          <input type="range" id="in-rf" min="0" max="6" step="0.25" value="3" />
+        </label>
+        <label class="field">공분산 수축 (shrinkage): <span id="v-sh">0.15</span>
+          <input type="range" id="in-sh" min="0" max="0.8" step="0.05" value="0.15" />
+        </label>
+        <label class="field">거래비용 (bps): <span id="v-cost">10 bps</span>
+          <input type="range" id="in-cost" min="0" max="50" step="5" value="10" />
+        </label>
+      </div>
+      <div class="form-row">
+        <label class="field">자산별 최대 비중 상한: <span id="v-cap">60%</span>
+          <input type="range" id="in-cap" min="25" max="100" step="5" value="60" />
+        </label>
+        <label class="field">최적화 전략
+          <select id="opt-strategy">
+            <option value="current">현재 보유 비중</option>
+            <option value="equal">균등 비중 (1/N)</option>
+            <option value="min_variance">최소 분산 (Min Variance)</option>
+            <option value="risk_parity" selected>리스크 패리티 (ERC)</option>
+            <option value="max_sharpe">최대 샤프 (Max Sharpe)</option>
+          </select>
+        </label>
+        <label class="field">리밸런싱 주기 (거래일)
+          <select id="rebal-freq">
+            <option value="21" selected>월간 (21일)</option>
+            <option value="63">분기 (63일)</option>
+            <option value="252">연간 (252일)</option>
+          </select>
+        </label>
+        <label class="field">벤치마크 열
+          <select id="bm-col"></select>
+        </label>
+      </div>
+      <div class="btn-group">
+        <button type="button" class="primary" id="btn-run">검수 · 최적화 실행</button>
+        <button type="button" id="btn-demo">합성 샘플 데이터 복원</button>
+        <button type="button" id="btn-export-md">Markdown 리포트 다운로드</button>
+      </div>
+    </div>
+
+    <div class="kpi-grid" id="kpi-grid"></div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>누적 자산곡선 (포트폴리오 vs 벤치마크)</h2>
+        <div class="chart-box" id="eq-chart"></div>
+      </div>
+      <div class="card">
+        <h2>최대 낙폭(Drawdown) 경로</h2>
+        <div class="chart-box" id="dd-chart"></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>비중 비교 & 자산별 리스크 기여도</h2>
+        <div class="table-wrap" id="weights-table"></div>
+      </div>
+      <div class="card">
+        <h2>상관행렬 (Correlation Matrix)</h2>
+        <div class="table-wrap" id="corr-table"></div>
+      </div>
+    </div>
+
+    <footer class="app-footer">
+      <span>원본 저장소: <a href="https://github.com/ohhyeongeun/quant-portfolio-audit" target="_blank" rel="noopener noreferrer">ohhyeongeun/quant-portfolio-audit</a> (Apache-2.0)</span>
+      <span>CLI: <code>python3 -m quant_portfolio_audit audit --prices ...</code></span>
+    </footer>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

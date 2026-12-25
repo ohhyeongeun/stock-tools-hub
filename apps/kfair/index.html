@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>K-FAIR | 금융 AI 리스크 관리·거버넌스 워크벤치</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <meta name="referrer" content="no-referrer" />
+  <link rel="stylesheet" href="../lab.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="app-header">
+      <div>
+        <p class="eyebrow">kfair · MIT License · Financial AI RegTech</p>
+        <h1>K-FAIR 금융 AI 리스크 관리·거버넌스 워크벤치</h1>
+        <p class="subtitle">100점 정량 리스크 스코어링(적법성·신뢰성·신의성실·보안성), 1선 vs 2선 캘리브레이션 격차 분해, 5×6(30셀) 출시 준비도 매트릭스 및 글로벌 규제 크로스워크.</p>
+      </div>
+      <div class="header-actions">
+        <span class="badge">AI 기본법 · FSC · NIST · EU AI Act</span>
+        <button id="theme-btn" type="button">다크</button>
+      </div>
+    </header>
+
+    <div class="disclaimer"><strong>안내:</strong> 본 도구는 교육·거버넌스 실무 참고용 시뮬레이터이며 법률 자문이 아닙니다. 고영향 AI 해당 여부 및 규제 보고 의무는 반드시 법률·준법감시 전문가와 최신 법령으로 최종 확인하세요.</div>
+
+    <div class="tabs" role="tablist">
+      <button class="tab-btn active" type="button" data-tab="scoring">L3 정량 리스크 스코어링</button>
+      <button class="tab-btn" type="button" data-tab="matrix">5×6 매트릭스 & 성숙도</button>
+      <button class="tab-btn" type="button" data-tab="crosswalk">글로벌 규제 크로스워크</button>
+    </div>
+
+    <section class="panel" id="tab-scoring">
+      <div class="kpi-grid" id="score-kpis"></div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+          <h2 style="margin:0;">원칙별 고유 위험 · 통제 완화율 · 1선 vs 2선 캘리브레이션</h2>
+          <div class="btn-group">
+            <select id="preset-select" style="width:auto;">
+              <option value="bank_credit">프리셋: 은행 신용평가 AI</option>
+              <option value="securities_robo">프리셋: 증권 로보어드바이저</option>
+              <option value="genai_copilot">프리셋: 임직원 생성형 AI 코파일럿</option>
+            </select>
+            <button type="button" id="btn-export-kfair">Markdown 내보내기</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>4대 원칙 (만점)</th>
+                <th class="num">고유위험 (0–100%)</th>
+                <th class="num">1선 완화율 (%)</th>
+                <th class="num">2선 완화율 (%)</th>
+                <th class="num">잔여위험 점수 (2선)</th>
+                <th class="num">1선−2선 격차</th>
+              </tr>
+            </thead>
+            <tbody id="score-tbody"></tbody>
+          </table>
+        </div>
+        <div class="form-row mt-12">
+          <label class="field" style="flex-direction:row;align-items:center;gap:8px;">
+            <input type="checkbox" id="ov-high-impact" /> 고영향 AI 자동 상향 (High-Impact Override)
+          </label>
+          <label class="field" style="flex-direction:row;align-items:center;gap:8px;">
+            <input type="checkbox" id="ov-l5-veto" /> L5 금융안정성·공급망 정성 거부권 (Veto)
+          </label>
+          <label class="field" style="flex-direction:row;align-items:center;gap:8px;">
+            <input type="checkbox" id="ov-expiry" /> 12개월 정기 재평가 도래
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="tab-matrix" hidden>
+      <div class="kpi-grid" id="matrix-kpis"></div>
+      <div class="card">
+        <h2>5-Layer × 6-Lifecycle (30셀) 출시 준비도 매트릭스</h2>
+        <p class="muted" style="margin-top:0;">각 셀을 클릭해 상태를 순환 전환(통과 → 부분 → 갭)하세요. 최약고리 규칙(Weakest-Link): <code>실효 성숙도 = min(L1..L5)</code></p>
+        <div class="matrix-grid" id="matrix-grid"></div>
+      </div>
+    </section>
+
+    <section class="panel" id="tab-crosswalk" hidden>
+      <div class="card">
+        <h2>다중 규제 프레임워크 양방향 크로스워크</h2>
+        <div class="form-row">
+          <label class="field">키워드 검색 (예: MEASURE, FSB, 적법성, SR 26-2, EU)
+            <input type="text" id="cw-search" placeholder="검색어 입력..." />
+          </label>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>K-FAIR</th><th>FSC 7대 원칙</th><th>국내 인공지능기본법</th><th>NIST AI RMF 1.0</th><th>EU AI Act / ISO</th><th>FSB·BIS / Fed SR 26-2</th></tr>
+            </thead>
+            <tbody id="cw-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <footer class="app-footer">
+      <span>원본 저장소: <a href="https://github.com/ohhyeongeun/kfair" target="_blank" rel="noopener noreferrer">ohhyeongeun/kfair</a> (MIT License)</span>
+      <span>CLI: <code>kfair assess --preset bank_credit</code></span>
+    </footer>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
