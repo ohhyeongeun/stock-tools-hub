@@ -278,6 +278,21 @@ const TOOLS = [
     tags: ["미연시", "연준", "FOMC", "테일러룰", "거시경제"]
   },
   {
+    slug: "kr-policy-sim",
+    name: "한국 경제정책 시뮬레이션 (한은 · 재정 · 금융위)",
+    shortName: "한국 경제정책 시뮬",
+    category: "리서치",
+    type: "live",
+    status: "라이브",
+    liveUrl: "https://ohhyeongeun.github.io/stock-tools-hub/apps/kr-policy-sim/",
+    repoUrl: "https://github.com/ohhyeongeun/stock-tools-hub/tree/main/apps/kr-policy-sim",
+    license: "MIT",
+    language: "HTML/JS",
+    summary: "16분기 한국은행·기재부(재정)·금융위 3대 정책축 시뮬레이션 · 한국형 4대 테일러 준칙 · Domar r−g 동학 · 열린재정 Open API BYOK.",
+    tip: "기준금리·외환·재정·스트레스 DSR을 조율해 연착륙에 도전하고, 열린재정 Open API(BYOK) 또는 로컬 Python 스니펫으로 재정 데이터를 조회합니다.",
+    tags: ["한국은행", "재정정책", "금융위", "DSR", "열린재정", "거시경제"]
+  },
+  {
     slug: "financedatareader",
     name: "FinanceDataReader (Fork)",
     category: "외부 큐레이션",
