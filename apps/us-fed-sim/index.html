@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>미연시 · 미국 연방 시뮬레이션 | US Fed Simulation</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <meta name="referrer" content="no-referrer" />
+  <link rel="stylesheet" href="../lab.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="container fed-container">
+    <header class="app-header">
+      <div>
+        <p class="eyebrow">US Federal Simulation · 미연시 · FOMC MPR &amp; 12 Districts</p>
+        <h1>미연시 · 미국 연방 시뮬레이션</h1>
+        <p class="subtitle">
+          "<strong>미</strong>국 <strong>연</strong>방 <strong>시</strong>뮬레이션" — 16분기(4년) 임기 동안 듀얼 맨데이트(PCE 2.0%, 실업률 ~4.0%),
+          <strong>연준 MPR 5대 정책 준칙</strong>, <strong>FRB/US·DSGE·HLW 모형</strong>, <strong>12개 지역연은 투표권</strong>을 함께 체험하는 거시 비주얼 노벨 시뮬레이터.
+        </p>
+      </div>
+      <div class="header-actions">
+        <span class="badge" id="quarter-badge">1Q / 16Q</span>
+        <span class="badge good" id="score-badge">점수 0</span>
+        <button id="btn-archive" type="button">엔딩 도감</button>
+        <button id="btn-reset" type="button">새 임기</button>
+        <button id="theme-btn" type="button">다크</button>
+      </div>
+    </header>
+
+    <div class="disclaimer">
+      <strong>교육·참고 안내:</strong> 실제 연준 통화정책 보고서(MPR)와 학술 모형 구조를 단순화한 오프라인 교육용 시뮬레이터입니다.
+      등장인물 대사는 가상 아키타입(실존 인물 대사·인용 아님)이며 실제 투자·정책 판단의 근거로 사용하지 마세요.
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="미연시 시뮬레이터 탭">
+      <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="sim">시뮬레이션 (미연시)</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="rules">정책 준칙 (MPR 5종)</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="models">모형 패러다임 비교</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="districts">12개 연준 지역은행</button>
+    </nav>
+
+    <!-- TAB 1: SIMULATION -->
+    <div class="panel" id="panel-sim" role="tabpanel">
+      <section class="preset-bar" aria-label="시나리오 프리셋">
+        <span class="preset-label">시나리오 시작:</span>
+        <div class="btn-group" id="preset-buttons">
+          <button type="button" class="chip-btn active" data-preset="base">기본 국면</button>
+          <button type="button" class="chip-btn" data-preset="oil">오일 쇼크</button>
+          <button type="button" class="chip-btn" data-preset="ai">AI 생산성 붐</button>
+          <button type="button" class="chip-btn" data-preset="fiscal">재정 확대</button>
+        </div>
+        <span class="best-score muted" id="best-score-text">최고 기록: -</span>
+      </section>
+
+      <section class="kpi-grid" id="kpi-grid" aria-label="핵심 거시 지표"></section>
+
+      <div class="fed-layout">
+        <!-- Left: Policy Control Console -->
+        <section class="card control-card" aria-label="통화정책 결정 패널">
+          <div class="card-head">
+            <h2>이번 분기 FOMC 정책 결정</h2>
+            <span class="badge" id="taylor-status-badge">적정 구간</span>
+          </div>
+
+          <div class="rate-box">
+            <div class="rate-row">
+              <span class="rate-label">기준금리 목표 (FFR)</span>
+              <strong class="rate-value" id="v-ffr">4.50%</strong>
+            </div>
+            <input type="range" id="in-ffr" min="0" max="10" step="0.25" value="4.50" aria-label="기준금리 목표 슬라이더" />
+            <div class="rate-ticks" aria-hidden="true">
+              <span>0.00%</span>
+              <span>2.50%</span>
+              <span>5.00%</span>
+              <span>7.50%</span>
+              <span>10.00%</span>
+            </div>
+            <div class="btn-group mt-8">
+              <button type="button" class="sm" data-rate-delta="-0.5">-50bp</button>
+              <button type="button" class="sm" data-rate-delta="-0.25">-25bp</button>
+              <button type="button" class="sm" data-rate-delta="0.25">+25bp</button>
+              <button type="button" class="sm" data-rate-delta="0.5">+50bp</button>
+              <button type="button" class="sm taylor-snap" id="btn-snap-taylor">테일러 룰 맞추기</button>
+            </div>
+          </div>
+
+          <div class="taylor-box" id="taylor-box">
+            <div class="taylor-head">
+              <span>MPR 5대 정책 준칙 실시간 참고금리</span>
+              <strong id="v-taylor">4.25%</strong>
+            </div>
+            <div class="taylor-track" aria-hidden="true">
+              <div class="taylor-marker taylor-ref" id="marker-taylor"></div>
+              <div class="taylor-marker taylor-ffr" id="marker-ffr"></div>
+            </div>
+            <div class="mini-rules-grid" id="mini-rules-grid"></div>
+            <p class="muted mb-0 mt-8" id="taylor-note">현재 결정 금리가 적정 수준에 가깝습니다.</p>
+          </div>
+
+          <div class="stance-grid">
+            <div class="stance-group">
+              <span class="stance-label">대차대조표 (BS)</span>
+              <div class="seg-group" id="bs-group" role="group" aria-label="대차대조표 스탠스">
+                <button type="button" class="seg-btn" data-bs="QE">QE</button>
+                <button type="button" class="seg-btn" data-bs="Hold">Hold</button>
+                <button type="button" class="seg-btn active" data-bs="QT">QT</button>
+              </div>
+            </div>
+
+            <div class="stance-group">
+              <span class="stance-label">포워드 가이던스</span>
+              <div class="seg-group" id="tone-group" role="group" aria-label="포워드 가이던스 톤">
+                <button type="button" class="seg-btn" data-tone="hawk">매파적</button>
+                <button type="button" class="seg-btn active" data-tone="neutral">중립</button>
+                <button type="button" class="seg-btn" data-tone="dove">비둘기파적</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="cast-panel mt-12">
+            <h3>FOMC · 시장 호감도 (신뢰도 관계)</h3>
+            <div id="cast-bars"></div>
+          </div>
+        </section>
+
+        <!-- Right: Visual Novel Event Card -->
+        <section class="card vn-card" aria-label="분기 이벤트 대화 카드">
+          <div id="vn-active-view">
+            <div class="vn-top">
+              <span class="badge" id="event-tag">정책 회의</span>
+              <span class="muted" id="event-quarter-label">2026 Q1 · 의장 임기 1분기</span>
+            </div>
+
+            <div class="vn-stage" id="vn-stage">
+              <div class="vn-portrait" id="vn-portrait" aria-hidden="true"></div>
+              <div class="vn-bubble">
+                <div class="vn-speaker-row">
+                  <strong class="vn-speaker-name" id="vn-speaker-name">매파 이사 · 빅토리아</strong>
+                  <span class="vn-speaker-role" id="vn-speaker-role">물가 안정 파수꾼</span>
+                </div>
+                <p class="vn-headline" id="vn-headline"></p>
+                <p class="vn-dialogue" id="vn-dialogue"></p>
+              </div>
+            </div>
+
+            <div class="vn-choices-wrap">
+              <p class="vn-choices-hint">정책(금리·BS·가이던스)을 조정한 뒤, 답변을 선택해 다음 분기로 진행하세요.</p>
+              <div class="vn-choices" id="vn-choices"></div>
+            </div>
+
+            <div class="vn-feedback" id="vn-feedback" hidden></div>
+          </div>
+
+          <div id="vn-ending-view" class="ending-view" hidden>
+            <p class="eyebrow" id="ending-tier">ENDING</p>
+            <h2 id="ending-title">엔딩 제목</h2>
+            <p class="ending-desc" id="ending-desc"></p>
+            <div class="ending-stats" id="ending-stats"></div>
+            <div class="btn-group mt-12">
+              <button type="button" class="primary" id="btn-replay">다시 임기 시작</button>
+              <button type="button" id="btn-ending-archive">엔딩 도감 보기</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="grid-2 mt-12">
+        <section class="card">
+          <div class="card-head">
+            <h2>거시 지표 &amp; 신뢰도 추이 (SVG)</h2>
+            <div class="chart-legend" aria-label="차트 범례">
+              <span class="leg leg-ffr">FFR</span>
+              <span class="leg leg-pce">Core PCE</span>
+              <span class="leg leg-unemp">실업률</span>
+              <span class="leg leg-cred">신뢰도(÷10)</span>
+            </div>
+          </div>
+          <div class="chart-box" id="macro-chart"></div>
+          <p class="muted mt-8 mb-0">신뢰도(0~100)는 0~10 축에 맞춰 10으로 나눈 값으로 표시됩니다. 빨간 점선은 PCE 목표 2.0%입니다.</p>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h2>분기별 결정 로그</h2>
+            <span class="muted" id="log-count">0건</span>
+          </div>
+          <div class="table-wrap log-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>분기</th>
+                  <th>금리/BS/톤</th>
+                  <th>화자 · 선택</th>
+                  <th class="num">물가</th>
+                  <th class="num">실업</th>
+                  <th class="num">신뢰</th>
+                </tr>
+              </thead>
+              <tbody id="log-tbody">
+                <tr><td colspan="6" class="muted">아직 진행된 분기가 없습니다. 오른쪽 대화 카드에서 선택지를 골라 시작하세요.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- TAB 2: MONETARY POLICY REPORT RULES -->
+    <div class="panel" id="panel-rules" role="tabpanel" hidden>
+      <div class="card">
+        <div class="card-head">
+          <h2>연준 통화정책 보고서(MPR) 5대 정책 준칙 비교</h2>
+          <button type="button" class="sm" id="btn-sync-rules-state">현재 시뮬레이션 상태 반영</button>
+        </div>
+        <p class="subtitle" style="margin-bottom:12px;">
+          연방준비제도 이사회(Board of Governors)가 반기별 <strong>Monetary Policy Report</strong>에서 제시하는 5개 대표 준칙을
+          실시간 거시 입력값과 비교합니다. 모든 준칙은 실효하한(ELB 0.00%) 제약을 반영합니다.
+        </p>
+
+        <div class="form-row">
+          <label class="field">Core PCE 물가 π (%): <span id="rv-pi">2.80%</span>
+            <input type="range" id="r-pi" min="-1.0" max="8.0" step="0.1" value="2.8" />
+          </label>
+          <label class="field">실업률 u (%): <span id="rv-u">4.10%</span>
+            <input type="range" id="r-u" min="2.5" max="9.0" step="0.1" value="4.1" />
+          </label>
+          <label class="field">중립 실질금리 r* (%): <span id="rv-rstar">0.75%</span>
+            <input type="range" id="r-rstar" min="-0.5" max="3.0" step="0.25" value="0.75" />
+          </label>
+          <label class="field">자연실업률 u* (%): <span id="rv-ustar">4.00%</span>
+            <input type="range" id="r-ustar" min="3.0" max="5.5" step="0.1" value="4.0" />
+          </label>
+          <label class="field">직전 금리 i<sub>t-1</sub> (%): <span id="rv-prev">4.50%</span>
+            <input type="range" id="r-prev" min="0.0" max="9.0" step="0.25" value="4.5" />
+          </label>
+          <label class="field">관성 계수 ρ: <span id="rv-rho">0.85</span>
+            <input type="range" id="r-rho" min="0.50" max="0.95" step="0.05" value="0.85" />
+          </label>
+        </div>
+
+        <div class="chart-box mt-12" id="rules-chart"></div>
+      </div>
+
+      <div class="card">
+        <h2>준칙별 수식 · 학술 출처 · 현재 결정 금리 대비 괴리</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>정책 준칙</th>
+                <th>수식 (오쿤의 법칙 u*−u 기준)</th>
+                <th class="num">제안 금리</th>
+                <th class="num">내 FFR 괴리</th>
+                <th>주요 특징 · 참고문헌</th>
+              </tr>
+            </thead>
+            <tbody id="rules-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: MODELING PARADIGMS -->
+    <div class="panel" id="panel-models" role="tabpanel" hidden>
+      <div class="card">
+        <div class="card-head">
+          <h2>연준 주요 거시 모형 패러다임 비교</h2>
+          <div class="btn-group" id="shock-buttons">
+            <button type="button" class="chip-btn active" data-shock="demand">수요 과열 (+1.0%p)</button>
+            <button type="button" class="chip-btn" data-shock="oil">오일 공급충격 (+1.5%p)</button>
+            <button type="button" class="chip-btn" data-shock="ai">AI 생산성 붐 (r* 상승)</button>
+            <button type="button" class="chip-btn" data-shock="credit">금융여건 경색 (신용스프레드)</button>
+          </div>
+        </div>
+        <p class="subtitle" style="margin-bottom:12px;">
+          동일한 거시 충격이 발생했을 때, <strong>FRB/US</strong>(준구조 대규모 모형), <strong>NY Fed DSGE</strong>(미시적 기초 뉴케인지언),
+          <strong>HLW / Lubik-Matthes</strong>(자연이자율 r* 추정), <strong>Empirical / Nowcasting</strong>(실증·실시간 예측)이
+          각기 다른 기대 형성 메커니즘과 정책 대응 경로(FFR Δbp, 8분기)를 어떻게 도출하는지 개념적으로 대조합니다.
+        </p>
+
+        <div class="chart-box" id="models-chart"></div>
+        <div class="chart-legend mt-8">
+          <span class="leg leg-ffr">FRB/US (MC 기대)</span>
+          <span class="leg leg-pce">NY Fed DSGE</span>
+          <span class="leg leg-unemp">HLW/Taylor 기준</span>
+          <span class="leg leg-cred">SVAR/실증 추정</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <article class="card model-card">
+          <div class="card-head"><h3>FRB/US (Federal Reserve Board)</h3><span class="badge">준구조 대규모 모형</span></div>
+          <p class="model-meta"><strong>핵심 문헌:</strong> Brayton &amp; Tinsley (1996); Brayton, Laubach &amp; Reifschneider (2014)</p>
+          <p class="model-body">수백 개의 방정식으로 미국 소비·투자·무역·재정·금융 부문을 연결한 연준 이사회의 대표 정책 시뮬레이션 모형입니다. <strong>VAR 기반 후방 기대</strong>와 <strong>모델 일관(model-consistent) 전방 기대</strong>를 전환하며 정책 민감도를 비교할 수 있습니다.</p>
+          <p class="model-takeaway" id="takeaway-frbus"></p>
+        </article>
+
+        <article class="card model-card">
+          <div class="card-head"><h3>NY Fed DSGE (New York Fed)</h3><span class="badge">뉴케인지언 미시기초</span></div>
+          <p class="model-meta"><strong>핵심 문헌:</strong> Smets &amp; Wouters (2007); Del Negro, Giannoni &amp; Schorfheide (2015)</p>
+          <p class="model-body">가계·기업의 최적화 행동과 합리적 기대(Rational Expectations)에 기반한 동태확률일반균형 모형입니다. 충격의 구조적 식별과 <strong>포워드 가이던스</strong>의 파급 효과를 강하게 평가하는 것이 특징입니다.</p>
+          <p class="model-takeaway" id="takeaway-dsge"></p>
+        </article>
+
+        <article class="card model-card">
+          <div class="card-head"><h3>HLW vs Lubik-Matthes (r* 추정)</h3><span class="badge">자연이자율 추정</span></div>
+          <p class="model-meta"><strong>핵심 문헌:</strong> Laubach &amp; Williams (2003); Holston, Laubach &amp; Williams (2017); Lubik &amp; Matthes (2015, Richmond Fed)</p>
+          <p class="model-body"><strong>HLW</strong>는 칼만 필터로 잠재성장률(g)과 중립금리(r*)를 추정하며, <strong>Lubik-Matthes</strong>는 시변 파라미터 VAR(TVP-VAR)로 불확실성 밴드를 강조합니다. r* 오추정 시 정책 준칙 전체가 기울어지므로 First-difference 규칙과 함께 교차 검증합니다.</p>
+          <p class="model-takeaway" id="takeaway-hlw"></p>
+        </article>
+
+        <article class="card model-card">
+          <div class="card-head"><h3>Empirical / SVAR &amp; Nowcasting</h3><span class="badge">실시간 데이터 생태계</span></div>
+          <p class="model-meta"><strong>대표 도구:</strong> Atlanta Fed GDPNow · Cleveland Fed Inflation Nowcasting · St. Louis Fed FRED</p>
+          <p class="model-body">이론적 가정을 최소화하고 실시간 고빈도 지표를 반영하는 실증 접근입니다. 분기 GDP 공식 발표 전 경기 방향을 가늠하는 <strong>GDPNow</strong>, CPI/PCE 실시간 추정, 그리고 <strong>FRED</strong> 시계열 인프라가 정책 결정의 출발점이 됩니다.</p>
+          <p class="model-takeaway" id="takeaway-emp"></p>
+        </article>
+      </div>
+    </div>
+
+    <!-- TAB 4: 12 FEDERAL RESERVE DISTRICTS -->
+    <div class="panel" id="panel-districts" role="tabpanel" hidden>
+      <div class="card">
+        <div class="card-head">
+          <h2>12개 미국 연방준비은행 (SVG 지리 배치 &amp; 투표권 순환)</h2>
+          <span class="badge" id="district-rotation-badge">상임: 연준 이사 7명 + 뉴욕(2) · 순환: 4석</span>
+        </div>
+        <p class="subtitle" style="margin-bottom:12px;">
+          각 지역연은 번호를 클릭하면 관할 지역, 산업 노출도, 현재 시뮬레이션 국면에서의 충격 민감도, 대표 연구·도구,
+          성향(매파/중립/비둘기파 아키타입) 및 FOMC 투표 순환 그룹을 확인할 수 있습니다.
+        </p>
+
+        <div class="district-layout">
+          <div class="map-box" id="district-map" aria-label="12개 연방준비은행 지리적 배치도"></div>
+          <div class="card district-detail mb-0" id="district-detail"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>FOMC 투표권 순환 구조 (연방준비법 기준)</h2>
+        <div class="rotation-grid">
+          <div class="rot-card"><strong>상임 투표권 (8표)</strong><p class="muted mb-0">연준 이사회 이사 7명 + 제2지구 뉴욕 연은 총재</p></div>
+          <div class="rot-card"><strong>순환 그룹 A (1표)</strong><p class="muted mb-0">보스턴(1) · 필라델피아(3) · 리치먼드(5)</p></div>
+          <div class="rot-card"><strong>순환 그룹 B (1표)</strong><p class="muted mb-0">클리블랜드(4) · 시카고(7)</p></div>
+          <div class="rot-card"><strong>순환 그룹 C (1표)</strong><p class="muted mb-0">애틀랜타(6) · 세인트루이스(8) · 댈러스(11)</p></div>
+          <div class="rot-card"><strong>순환 그룹 D (1표)</strong><p class="muted mb-0">미니애폴리스(9) · 캔자스시티(10) · 샌프란시스코(12)</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ending Archive Modal -->
+    <div class="modal-backdrop" id="archive-modal" hidden>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="archive-title">
+        <div class="card-head">
+          <h2 id="archive-title">엔딩 도감 &amp; 최고 기록</h2>
+          <button type="button" class="sm" id="btn-close-archive">닫기</button>
+        </div>
+        <p class="muted" id="archive-summary"></p>
+        <div class="archive-grid" id="archive-grid"></div>
+        <div class="btn-group mt-12">
+          <button type="button" class="danger sm" id="btn-clear-archive">기록 초기화</button>
+        </div>
+      </div>
+    </div>
+
+    <footer class="app-footer">
+      <span>허브 통합 앱: <a href="https://github.com/ohhyeongeun/stock-tools-hub" target="_blank" rel="noopener noreferrer">ohhyeongeun/stock-tools-hub</a> (MIT)</span>
+      <span>MPR 5대 준칙 · FRB/US · NY Fed DSGE · HLW · 12개 연은 지리 매트릭스</span>
+    </footer>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>
