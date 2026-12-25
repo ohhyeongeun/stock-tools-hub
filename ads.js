@@ -22,10 +22,19 @@
     ins.dataset.adClient = CLIENT;
     ins.dataset.adSlot = id;
     box.append(label, ins);
-    // 광고가 오지 않으면 빈 칸을 남기지 않습니다.
-    new MutationObserver(() => {
-      box.classList.toggle("is-empty", ins.dataset.adStatus === "unfilled");
-    }).observe(ins, { attributes: true, attributeFilter: ["data-ad-status"] });
+    // 광고가 없거나 막혔으면 빈 칸을 남기지 않습니다.
+    const update = (timedOut) => {
+      const status = ins.dataset.adStatus;
+      // 광고 차단 프로그램은 주소 없는 가짜 틀을 넣고 "filled"라고 표시합니다. 진짜 광고 틀에는 https 주소가 있습니다.
+      const fake = status === "filled" && !ins.querySelector('iframe[src^="https:"]');
+      const blocked = timedOut === true && !ins.dataset.adsbygoogleStatus;
+      box.classList.toggle("is-empty", status === "unfilled" || fake || blocked);
+    };
+    new MutationObserver(update).observe(ins, {
+      attributes: true, childList: true, subtree: true,
+      attributeFilter: ["data-ad-status", "data-adsbygoogle-status", "src"],
+    });
+    setTimeout(update, 8000, true);
     try {
       (window.adsbygoogle = window.adsbygoogle || []).push({});
     } catch (_) {
