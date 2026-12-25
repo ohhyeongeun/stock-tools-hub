@@ -1,0 +1,46 @@
+name: Update OpenFiscal Snapshot
+
+on:
+  schedule:
+    - cron: "0 21 * * 0" # 매주 월요일 06:00 KST (UTC 일요일 21:00)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-openfiscal
+  cancel-in-progress: false
+
+jobs:
+  fetch-snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Fetch OpenFiscal static snapshot
+        env:
+          OPENFISCAL_API_KEY: ${{ secrets.OPENFISCAL_API_KEY }}
+        run: node scripts/fetch_openfiscal.mjs
+
+      - name: Commit and push updated snapshot if changed
+        run: |
+          git config [invalid URL] "github-actions[bot]"
+          git config [invalid URL] "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/kr-policy-sim/data/fiscal-latest.json
+          if git diff --cached --quiet; then
+            echo "No snapshot changes to commit."
+            exit 0
+          fi
+          git commit -m "data(kr-policy-sim): update OpenFiscal static snapshot"
+          git pull --rebase origin main
+          git push origin main
