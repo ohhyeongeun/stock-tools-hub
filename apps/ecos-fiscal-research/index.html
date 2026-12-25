@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ECOS r-g & 국가채무 시뮬레이터 | ecos-fiscal-research</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <meta name="referrer" content="no-referrer" />
+  <link rel="stylesheet" href="../lab.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="app-header">
+      <div>
+        <p class="eyebrow">ecos-fiscal-research · MIT License</p>
+        <h1>한국은행 ECOS 기반 r−g 동학 & 국가채무 시뮬레이터</h1>
+        <p class="subtitle">Domar/Blanchard 채무 안정화 기초재정수지(<code>pb*</code>), AR(1) 확률적 몬테카를로 20년 국가채무 팬차트(p10/p50/p90), 검증된 ECOS 통계표 코드 조회 및 Python CLI 명령 빌더.</p>
+      </div>
+      <div class="header-actions">
+        <span class="badge">오프라인 시뮬레이션</span>
+        <button id="theme-btn" type="button">다크</button>
+      </div>
+    </header>
+
+    <div class="disclaimer"><strong>데이터 안내:</strong> 실제 한국은행 ECOS Open API 실시간 조회는 사용자 본인의 <code>ECOS_API_KEY</code> 환경변수가 필요한 로컬 Python CLI에서 수행하세요(보안상 브라우저에는 API 키를 포함하지 않습니다). 본 화면은 동일한 수식과 시뮬레이션 엔진을 합성 기준선으로 브라우저에서 즉시 실행합니다.</div>
+
+    <div class="kpi-grid" id="kpi-grid"></div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>가정 파라미터 (Domar & AR(1) 몬테카를로)</h2>
+        <div class="form-row">
+          <label class="field">초기 국가채무/GDP (b₀, %): <span id="v-b0">48.3%</span>
+            <input type="range" id="in-b0" min="20" max="120" step="0.1" value="48.3" />
+          </label>
+          <label class="field">목표 부채비율 (b*, %): <span id="v-bstar">50.0%</span>
+            <input type="range" id="in-bstar" min="20" max="120" step="0.5" value="50.0" />
+          </label>
+        </div>
+        <div class="form-row">
+          <label class="field">장기 평균 국채금리 r (%): <span id="v-r">3.5%</span>
+            <input type="range" id="in-r" min="0.5" max="8.0" step="0.1" value="3.5" />
+          </label>
+          <label class="field">명목 GDP 성장률 g (%): <span id="v-g">3.2%</span>
+            <input type="range" id="in-g" min="-1.0" max="7.0" step="0.1" value="3.2" />
+          </label>
+        </div>
+        <div class="form-row">
+          <label class="field">초기 기초재정수지 pb₀ (% of GDP): <span id="v-pb0">-1.5%</span>
+            <input type="range" id="in-pb0" min="-6.0" max="4.0" step="0.1" value="-1.5" />
+          </label>
+          <label class="field">고령화 연간 드리프트 δ (%p/년): <span id="v-drift">-0.08%p</span>
+            <input type="range" id="in-drift" min="-0.30" max="0.10" step="0.01" value="-0.08" />
+          </label>
+        </div>
+        <div class="form-row">
+          <label class="field">AR(1) 지속성 φ: <span id="v-phi">0.65</span>
+            <input type="range" id="in-phi" min="0.0" max="0.95" step="0.05" value="0.65" />
+          </label>
+          <label class="field">충격 표준편차 σ (%p): <span id="v-sigma">1.4%p</span>
+            <input type="range" id="in-sigma" min="0.2" max="4.0" step="0.1" value="1.4" />
+          </label>
+        </div>
+        <div class="btn-group mt-8">
+          <button type="button" class="primary" id="btn-rerun">몬테카를로 재실행 (1,000경로)</button>
+          <button type="button" id="btn-preset-base">기준선</button>
+          <button type="button" id="btn-preset-shock">고금리 충격</button>
+          <button type="button" id="btn-preset-consol">재정 건전화</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>20년 국가채무/GDP 팬차트 (p10 / p50 / p90)</h2>
+        <div class="chart-box" id="fan-chart"></div>
+        <div class="muted mt-8" id="fan-note"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>금리-성장률(r−g) × 목표 부채비율(b*) 안정화 기초재정수지(pb*) 매트릭스</h2>
+      <div class="table-wrap" id="pb-matrix"></div>
+    </div>
+
+    <div class="card">
+      <h2>검증된 한국은행 ECOS Open API 통계표 코드</h2>
+      <p class="muted" style="margin-top:0;">국가채무(D1)·관리재정수지는 ECOS 원작성이 아니므로 기획재정부(e-나라지표) 또는 국회예산정책처 NABOSTATS에서 별도 확인이 필요합니다.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>통계표 코드</th><th>지표명</th><th>주기</th><th>활용 변수</th></tr></thead>
+          <tbody id="ecos-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>로컬 Python CLI 명령어 빌더</h2>
+      <div class="form-row">
+        <label class="field">시작 연도 <input type="number" id="cli-start" value="2015" min="1990" max="2026" /></label>
+        <label class="field">종료 연도 <input type="number" id="cli-end" value="2026" min="1990" max="2030" /></label>
+        <label class="field">모드
+          <select id="cli-mode">
+            <option value="demo">오프라인 데모 (--demo)</option>
+            <option value="spec">ECOS 코드표 (--show-spec)</option>
+            <option value="live">실시간 API 조회 (ECOS_API_KEY 필요)</option>
+          </select>
+        </label>
+      </div>
+      <pre class="code-box" id="cli-box"></pre>
+    </div>
+
+    <footer class="app-footer">
+      <span>원본 저장소: <a href="https://github.com/ohhyeongeun/ecos-fiscal-research" target="_blank" rel="noopener noreferrer">ohhyeongeun/ecos-fiscal-research</a> (MIT)</span>
+      <span>연계 형식증명: <a href="https://github.com/ohhyeongeun/korea-fiscal-model" target="_blank" rel="noopener noreferrer">korea-fiscal-model</a></span>
+    </footer>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

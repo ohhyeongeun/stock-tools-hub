@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calibration Trainer OSS | 예측·판단 교정 훈련기</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <meta name="referrer" content="no-referrer" />
+  <link rel="stylesheet" href="../lab.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="app-header">
+      <div>
+        <p class="eyebrow">calibration-trainer-oss · MIT License</p>
+        <h1>예측·판단 교정(Calibration) 훈련기</h1>
+        <p class="subtitle">확률 예측 로그 기록, Murphy (1973) Brier 3분해(Reliability − Resolution + Uncertainty), ECE/MCE, Log Loss 및 온도 스케일링(Temperature Scaling) 재보정을 100% 브라우저에서 실행합니다.</p>
+      </div>
+      <div class="header-actions">
+        <span class="badge good">로컬 실행 · 서버 전송 없음</span>
+        <button id="theme-btn" type="button">다크</button>
+      </div>
+    </header>
+
+    <div class="disclaimer"><strong>안내:</strong> 교육·자기점검용 도구입니다. 모든 기록은 브라우저 <code>localStorage</code>에만 저장되며, 투자 권유나 자문이 아닙니다.</div>
+
+    <div class="kpi-grid" id="kpi-grid"></div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>새 예측 기록</h2>
+        <form id="pred-form">
+          <div class="form-row">
+            <label class="field">예측 명제 (질문)
+              <input type="text" id="p-title" placeholder="예: 다음 분기 반도체 수출 전년비 +15% 이상" required maxlength="180" />
+            </label>
+          </div>
+          <div class="form-row">
+            <label class="field">확신도 (0–100%): <span id="p-prob-label">70%</span>
+              <input type="range" id="p-prob" min="1" max="99" value="70" />
+            </label>
+            <label class="field">카테고리
+              <select id="p-cat">
+                <option value="거시·금리">거시·금리</option>
+                <option value="주식·실적">주식·실적</option>
+                <option value="환율·원자재">환율·원자재</option>
+                <option value="정책·지정학">정책·지정학</option>
+                <option value="기타">기타</option>
+              </select>
+            </label>
+            <label class="field">실현 결과
+              <select id="p-outcome">
+                <option value="1">실현 (1 / 적중)</option>
+                <option value="0">미실현 (0 / 빗나감)</option>
+                <option value="">미정 (보류)</option>
+              </select>
+            </label>
+          </div>
+          <div class="form-row">
+            <label class="field">1줄 근거 / 사후 회고 (선택)
+              <input type="text" id="p-note" placeholder="예: 선행 재고지표 감소 및 고객사 가이던스 상향" maxlength="200" />
+            </label>
+          </div>
+          <div class="btn-group">
+            <button type="submit" class="primary">예측 추가</button>
+            <button type="button" id="btn-load-demo">데모 14건 불러오기</button>
+            <button type="button" id="btn-clear-all" class="danger">전체 비우기</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <h2 style="margin:0;">신뢰도 곡선 (Reliability Diagram)</h2>
+          <label style="font-size:12px;color:var(--text-muted);display:flex;align-items:center;gap:6px;">
+            구간 수
+            <select id="bin-count" style="width:auto;padding:4px 8px;">
+              <option value="4">4</option>
+              <option value="5" selected>5</option>
+              <option value="10">10</option>
+            </select>
+          </label>
+        </div>
+        <div class="chart-box" id="reliability-chart"></div>
+        <div id="temp-summary" class="muted mt-8"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <h2 style="margin:0;">Murphy (1973) Brier 3분해 & 온도 스케일링 비교</h2>
+        <div class="btn-group">
+          <button type="button" id="btn-export-json">JSON 내보내기</button>
+          <button type="button" id="btn-export-csv">CSV 내보내기</button>
+          <label class="btn" style="display:inline-flex;align-items:center;padding:7px 12px;border:1px solid var(--border);border-radius:8px;cursor:pointer;font-size:12.5px;font-weight:600;background:var(--surface);">
+            JSON/CSV 가져오기
+            <input type="file" id="import-file" accept=".json,.csv" hidden />
+          </label>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div id="decomposition-table"></div>
+        <div id="bins-table"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>예측 로그 (<span id="log-count">0</span>건)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>명제</th>
+              <th>카테고리</th>
+              <th class="num">확신도</th>
+              <th>결과</th>
+              <th class="num">Brier</th>
+              <th>근거 / 메모</th>
+              <th>관리</th>
+            </tr>
+          </thead>
+          <tbody id="pred-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Python CLI 동반 실행 명령어</h2>
+      <pre class="code-box" id="cli-cmd">git clone https://github.com/ohhyeongeun/calibration-trainer-oss.git
+cd calibration-trainer-oss
+python3 calibration_metrics.py --input predictions.json --bins 5 --recalibrate</pre>
+    </div>
+
+    <footer class="app-footer">
+      <span>원본 저장소: <a href="https://github.com/ohhyeongeun/calibration-trainer-oss" target="_blank" rel="noopener noreferrer">ohhyeongeun/calibration-trainer-oss</a> (MIT License)</span>
+      <span>© 2026 ohhyeongeun · stock-tools-hub 내장 웹앱</span>
+    </footer>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
