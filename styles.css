@@ -304,6 +304,34 @@ a {
   line-height: 1.4;
 }
 
+.sidebar-note a {
+  color: inherit;
+}
+
+.ad-place {
+  margin-top: 40px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.ad-place:empty {
+  min-height: 1px;
+  padding: 0;
+  border: 0;
+}
+
+.ad-place.is-empty {
+  display: none;
+}
+
+.ad-label {
+  margin: 0 0 8px;
+  font-size: 0.74rem;
+  color: var(--text-soft);
+}
+
 .sidebar-footer-row {
   display: flex;
   align-items: center;
