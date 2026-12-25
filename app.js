@@ -137,10 +137,11 @@ const TOOLS = [
   {
     slug: "calibration-trainer-oss",
     name: "Calibration Trainer OSS",
+    shortName: "캘리브레이션 훈련기",
     category: "계산기·툴킷",
-    type: "code",
-    status: "CLI·코드",
-    liveUrl: "",
+    type: "live",
+    status: "라이브",
+    liveUrl: "https://ohhyeongeun.github.io/stock-tools-hub/apps/calibration-trainer-oss/",
     repoUrl: "https://github.com/ohhyeongeun/calibration-trainer-oss",
     license: "MIT",
     language: "Python",
@@ -151,11 +152,12 @@ const TOOLS = [
   },
   {
     slug: "openquant-ai",
-    name: "openquant-ai",
+    name: "OpenQuant AI Studio",
+    shortName: "OpenQuant AI",
     category: "퀀트·백테스트",
-    type: "code",
-    status: "저장소",
-    liveUrl: "",
+    type: "live",
+    status: "라이브",
+    liveUrl: "https://ohhyeongeun.github.io/stock-tools-hub/apps/openquant-ai/",
     repoUrl: "https://github.com/ohhyeongeun/openquant-ai",
     license: "MIT",
     language: "Python",
@@ -166,11 +168,12 @@ const TOOLS = [
   },
   {
     slug: "quantfactor-ai",
-    name: "quantfactor-ai",
+    name: "QuantFactor AI Studio",
+    shortName: "QuantFactor AI",
     category: "퀀트·백테스트",
-    type: "code",
-    status: "저장소",
-    liveUrl: "",
+    type: "live",
+    status: "라이브",
+    liveUrl: "https://ohhyeongeun.github.io/stock-tools-hub/apps/quantfactor-ai/",
     repoUrl: "https://github.com/ohhyeongeun/quantfactor-ai",
     license: "MIT",
     language: "Python",
@@ -181,11 +184,12 @@ const TOOLS = [
   },
   {
     slug: "quant-portfolio-audit",
-    name: "quant-portfolio-audit",
+    name: "Quant Portfolio Audit",
+    shortName: "포트폴리오 검수기",
     category: "퀀트·백테스트",
-    type: "code",
-    status: "저장소",
-    liveUrl: "",
+    type: "live",
+    status: "라이브",
+    liveUrl: "https://ohhyeongeun.github.io/stock-tools-hub/apps/quant-portfolio-audit/",
     repoUrl: "https://github.com/ohhyeongeun/quant-portfolio-audit",
     license: "Apache-2.0",
     language: "Python",
@@ -196,11 +200,12 @@ const TOOLS = [
   },
   {
     slug: "ecos-fiscal-research",
-    name: "ecos-fiscal-research",
+    name: "ECOS Fiscal Research Lab",
+    shortName: "ECOS r−g 시뮬레이터",
     category: "리서치",
-    type: "code",
-    status: "저장소",
-    liveUrl: "",
+    type: "live",
+    status: "라이브",
+    liveUrl: "https://ohhyeongeun.github.io/stock-tools-hub/apps/ecos-fiscal-research/",
     repoUrl: "https://github.com/ohhyeongeun/ecos-fiscal-research",
     license: "MIT",
     language: "Python",
@@ -211,11 +216,12 @@ const TOOLS = [
   },
   {
     slug: "korea-fiscal-model",
-    name: "korea-fiscal-model",
+    name: "Korea Fiscal Model Lab",
+    shortName: "한국 재정·연금 모델",
     category: "리서치",
-    type: "code",
-    status: "저장소",
-    liveUrl: "",
+    type: "live",
+    status: "라이브",
+    liveUrl: "https://ohhyeongeun.github.io/stock-tools-hub/apps/korea-fiscal-model/",
     repoUrl: "https://github.com/ohhyeongeun/korea-fiscal-model",
     license: "Apache-2.0",
     language: "Python / Lean 4",
@@ -226,11 +232,12 @@ const TOOLS = [
   },
   {
     slug: "kfair",
-    name: "K-FAIR",
+    name: "K-FAIR RegTech Workbench",
+    shortName: "K-FAIR 리스크",
     category: "보안·인프라",
-    type: "code",
-    status: "저장소",
-    liveUrl: "",
+    type: "live",
+    status: "라이브",
+    liveUrl: "https://ohhyeongeun.github.io/stock-tools-hub/apps/kfair/",
     repoUrl: "https://github.com/ohhyeongeun/kfair",
     license: "MIT",
     language: "Python",
@@ -242,10 +249,11 @@ const TOOLS = [
   {
     slug: "openckks-matrix-lab",
     name: "OpenCKKS Matrix Lab",
+    shortName: "OpenCKKS 동형암호",
     category: "보안·인프라",
-    type: "code",
-    status: "저장소",
-    liveUrl: "",
+    type: "live",
+    status: "라이브",
+    liveUrl: "https://ohhyeongeun.github.io/stock-tools-hub/apps/openckks-matrix-lab/",
     repoUrl: "https://github.com/ohhyeongeun/openckks-matrix-lab",
     license: "MIT",
     language: "Python / Lean 4",
@@ -635,9 +643,13 @@ function loadEmbeddedApp(app) {
     }
   }, 12000);
 
+  const isLocalHost = location.hostname === "localhost" || location.hostname === "127.0.0.1";
+  const isHubHosted = liveHref.startsWith("https://ohhyeongeun.github.io/stock-tools-hub/apps/");
+  const frameSrc = (isLocalHost && isHubHosted) ? `apps/${encodeURIComponent(app.slug)}/index.html` : liveHref;
+
   if (appIframe.dataset.loadedSlug !== app.slug) {
     appIframe.dataset.loadedSlug = app.slug;
-    appIframe.src = liveHref;
+    appIframe.src = frameSrc;
   } else {
     frameLoading.hidden = true;
     clearTimeout(loadTimer);
