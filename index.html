@@ -5,8 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>주식·퀀트 통합 워크스페이스 | ohhyeongeun</title>
   <meta name="description" content="아카라이브 주식 채널 공유용 공개 투자·계산기·퀀트·거시경제·리서치 오픈소스 도구를 한 화면에서 실행하는 통합 워크스페이스 (비공개·개인 자산 저장소 제외)" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self'; font-src 'self'; frame-src 'self' https://ohhyeongeun.github.io; object-src 'none'; base-uri 'self'; form-action 'none';" />
-  <meta name="referrer" content="no-referrer" />
+  <!-- 애드센스는 도메인 목록 방식 CSP를 지원하지 않아 strict CSP(해시 + strict-dynamic)를 씁니다.
+       맨 아래 인라인 스크립트를 고치면 이 해시도 다시 계산해야 합니다. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-DFx8d0a6Uqx5TQ1CXDcoe9XhJdyPTzUoU2sq+5lHJnA=' 'strict-dynamic' 'unsafe-eval' 'self' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: https:; connect-src 'self' https:; font-src 'self' data: https:; frame-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'none';" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta name="google-adsense-account" content="ca-pub-3962674534015999" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -46,6 +49,7 @@
 
       <div class="sidebar-footer">
         <p class="sidebar-note">투자 권유·자문 아님 · 교육·참고용 공개 도구 모음</p>
+        <p class="sidebar-note"><a href="https://ohhyeongeun.github.io/privacy/" target="_blank" rel="noopener">개인정보 처리방침 (광고·쿠키)</a></p>
         <div class="sidebar-footer-row">
           <span class="license-pill">MIT License</span>
           <button class="theme-pill" id="sidebar-theme-toggle" type="button" aria-label="테마 전환">다크</button>
@@ -151,6 +155,7 @@
             <p>조건에 맞는 도구가 없습니다.</p>
             <button class="secondary-btn" id="home-empty-reset" type="button">전체 보기</button>
           </div>
+          <aside class="ad-place" data-ad-place="home" aria-label="광고"></aside>
         </div>
       </main>
 
@@ -218,12 +223,13 @@
           <div class="empty-state" id="guide-empty" hidden>
             <p>조건에 맞는 가이드 항목이 없습니다.</p>
           </div>
+          <aside class="ad-place" data-ad-place="guide" aria-label="광고"></aside>
         </div>
       </section>
     </div>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
-  <script src="app.js"></script>
+  <script>(function(){var add=function(src,cors){var s=document.createElement("script");s.src=src;s.async=!!cors;if(cors)s.crossOrigin="anonymous";document.body.appendChild(s);};add("app.js");add("ads.js");add("https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3962674534015999",true);})();</script>
 </body>
 </html>

@@ -32,7 +32,8 @@
 
 ## 보안·프레이밍 원칙
 
-- 엄격한 CSP(`default-src 'self'`, `script-src 'self'`, `frame-src 'self' https://ohhyeongeun.github.io`, `object-src 'none'`, `form-action 'none'`), `referrer: no-referrer`, `esc()` / `safeUrl()` XSS 방어 유지
+- 허브 화면(`index.html`)의 CSP: 구글 애드센스가 도메인 목록 방식을 지원하지 않아 strict CSP(스크립트 해시 + `strict-dynamic`)를 씁니다. 인라인 스크립트를 고치면 해시도 다시 계산해야 합니다. 광고 때문에 `unsafe-eval`과 외부 HTTPS 이미지·프레임·통신을 허용합니다. `object-src 'none'`, `form-action 'none'`, `esc()` / `safeUrl()` XSS 방어는 유지합니다.
+- 광고(`ads.js`): 홈과 가이드 목록 맨 아래에만 두고, 내장 앱 실행 화면과 `apps/` 안에는 광고 자리를 두지 않습니다. 광고·쿠키 안내는 [개인정보 처리방침](https://ohhyeongeun.github.io/privacy/)에 있습니다. 내장 앱은 기존 `script-src 'self'` CSP를 유지합니다.
 - 모든 신규 내장 웹앱(`apps/<slug>/`)은 외부 CDN·API 키·시크릿·개인정보 없이 100% 정적 로컬 JS/SVG로 실행
 - 공개(`private: false`) 저장소만 수록
 
