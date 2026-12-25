@@ -1,20 +1,20 @@
 {
   "source": "openapi.openfiscaldata.go.kr",
-  "updatedAt": "2026-12-25T16:21:45.307Z",
+  "updatedAt": "2026-12-25T16:37:29.285Z",
   "mode": "baseline",
-  "note": "데모 모드(--demo)로 생성된 기준선 스냅샷입니다.",
+  "note": "실시간 응답에서 유효 행을 받지 못해 기준선 데이터로 안전 대체되었습니다.",
   "endpoints": [
     {
       "id": "UZZ1112702001053",
       "label": "중앙정부 채무 현황",
-      "status": "skipped",
+      "status": "empty",
       "rowCount": 0,
       "sampleRows": []
     },
     {
       "id": "QWGZK476252002533",
       "label": "통합/관리재정수지",
-      "status": "skipped",
+      "status": "empty",
       "rowCount": 0,
       "sampleRows": []
     }
