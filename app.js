@@ -16,6 +16,36 @@ const TOOLS = [
     tags: ["옵션", "0DTE", "SPX", "XSP", "켈리", "크레딧스프레드", "Calmar", "최하영"]
   },
   {
+    slug: "market12",
+    name: "시장 12 (Market 12)",
+    shortName: "시장 12 시뮬레이션",
+    category: "계산기·툴킷",
+    type: "live",
+    status: "라이브",
+    liveUrl: "https://ohhyeongeun.github.io/apps/market12/",
+    repoUrl: "https://github.com/ohhyeongeun/cognitive-resource-project/tree/main/14-market12",
+    license: "Apache-2.0",
+    language: "JavaScript",
+    summary: "가상의 1,000만 원으로 12개월 동안 자산 비중을 배분하며 분산과 위험을 체감하는 오프라인 투자 교육 시뮬레이터.",
+    tip: "합성 시나리오 기반 자산 배분과 위험 지표를 계좌·주문 없이 브라우저에서 안전하게 실습합니다.",
+    tags: ["자산배분", "투자교육", "시뮬레이션", "분산투자"]
+  },
+  {
+    slug: "evidence-workbench",
+    name: "공개자료 분석 작업대",
+    shortName: "공개자료 ACH 작업대",
+    category: "리서치",
+    type: "live",
+    status: "라이브",
+    liveUrl: "https://ohhyeongeun.github.io/apps/evidence-workbench/",
+    repoUrl: "https://github.com/ohhyeongeun/ohhyeongeun.github.io/tree/main/apps/evidence-workbench",
+    license: "MIT",
+    language: "JavaScript",
+    summary: "출처·신뢰도·원출처 묶음 집계와 대안가설분석(ACH), 비율 비교 계산기를 제공하는 공개자료 리서치 작업대.",
+    tip: "실적·거시·정책 이슈에서 동일 원출처 재보도 중복을 걸러내고 반증 근거 중심으로 가설을 비교합니다.",
+    tags: ["ACH", "정보분석", "출처검증", "리서치"]
+  },
+  {
     slug: "stock-community-toolkit",
     name: "Stock Community Toolkit",
     shortName: "물타기·세금 툴킷",
