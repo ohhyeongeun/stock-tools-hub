@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>주식·퀀트 통합 워크스페이스 | ohhyeongeun</title>
   <meta name="description" content="아카라이브 주식 채널 공유용 공개 투자·계산기·퀀트·거시경제·리서치 오픈소스 도구를 한 화면에서 실행하는 통합 워크스페이스 (비공개·개인 자산 저장소 제외)" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self'; font-src 'self'; frame-src https://ohhyeongeun.github.io; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <meta name="referrer" content="no-referrer" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -176,7 +178,8 @@
           class="app-iframe"
           title="내장 웹앱"
           loading="eager"
-          referrerpolicy="no-referrer-when-downgrade"
+          referrerpolicy="no-referrer"
+          sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads"
           allow="clipboard-read; clipboard-write"
         ></iframe>
       </section>
