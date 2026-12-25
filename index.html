@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>오픈소스 주식·퀀트 도구 허브 | ohhyeongeun</title>
+  <meta name="description" content="아카라이브 주식 채널 공유용 공개 투자·계산기·퀀트·거시경제·리서치 오픈소스 도구 모음 허브 (개인·비공개 자산 저장소 제외)" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#top" class="brand" aria-label="오픈소스 주식·퀀트 도구 허브 홈">
+        <span class="brand-mark" aria-hidden="true">QS</span>
+        <span class="brand-text">주식·퀀트 도구 허브</span>
+      </a>
+      <nav class="header-actions" aria-label="상단 메뉴">
+        <a class="ghost-btn" href="https://github.com/ohhyeongeun" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <button id="theme-toggle" class="icon-btn" type="button" aria-label="다크/라이트 테마 전환" title="테마 전환">
+          <span id="theme-icon" aria-hidden="true">다크</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container">
+        <div class="hero-top">
+          <div>
+            <p class="eyebrow">PUBLIC OPEN-SOURCE HUB · ohhyeongeun</p>
+            <h1>아카라이브 주식 채널용<br />오픈소스 투자·퀀트 도구 모음</h1>
+            <p class="hero-desc">
+              GitHub에 공개된 저장소 중 물타기·세금 계산기, 증시 대시보드, 퀀트 백테스트, 거시·재정 시뮬레이터만 선별해 한곳에 엮었습니다.
+              모든 비공개 저장소와 개인 자산·계좌 정보는 철저히 제외되었습니다.
+            </p>
+          </div>
+          <div class="stats-grid" aria-label="허브 통계">
+            <div class="stat-card">
+              <span class="stat-label">전체 공개 도구</span>
+              <strong class="stat-value" id="stat-total">0</strong>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">즉시 실행 라이브</span>
+              <strong class="stat-value accent" id="stat-live">0</strong>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">저장소·코드</span>
+              <strong class="stat-value" id="stat-repo">0</strong>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">외부 포크·큐레이션</span>
+              <strong class="stat-value" id="stat-curated">0</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="featured-banner" aria-label="추천 바로가기">
+          <div class="featured-copy">
+            <span class="featured-tag">주식 채널 핵심 추천</span>
+            <strong>Stock Community Toolkit</strong>
+            <span>물타기 평단가·거래세/양도세·환율 민감도·손익비·수익 인증 카드 생성기 (로그인 없음, 100% 브라우저 실행)</span>
+          </div>
+          <div class="featured-actions">
+            <a class="primary-btn" href="https://ohhyeongeun.github.io/stock-community-toolkit/" target="_blank" rel="noopener noreferrer">툴킷 바로 열기</a>
+            <a class="secondary-btn" href="https://ohhyeongeun.github.io/quantscholar/" target="_blank" rel="noopener noreferrer">QuantScholar 열기</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="disclaimer-section" aria-label="투자 유의사항">
+      <div class="container">
+        <div class="disclaimer-box">
+          <strong>안내 및 면책 조항:</strong>
+          <span>투자 권유·자문 아님, 교육·참고용 공개 도구 모음. 모든 계산 및 시뮬레이션 결과는 입력 가정에 기반하며 과거 데이터와 모형 결과는 미래 수익을 보장하지 않습니다.</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="controls-section" aria-label="검색 및 필터">
+      <div class="container">
+        <div class="controls-row">
+          <div class="search-wrap">
+            <label for="search-input" class="sr-only">서비스 검색</label>
+            <input id="search-input" type="search" placeholder="서비스명, 기능, 기술 스택 검색 (예: 물타기, 퀀트, ECOS, MIT)" autocomplete="off" />
+          </div>
+          <div class="result-meta">
+            <span>표시 <strong id="visible-count">0</strong>개</span>
+            <button id="reset-filters" class="text-btn" type="button">필터 초기화</button>
+          </div>
+        </div>
+
+        <div class="filter-bar" id="filter-bar" role="tablist" aria-label="카테고리 필터">
+          <button class="chip active" type="button" data-category="전체" role="tab" aria-selected="true">전체</button>
+          <button class="chip" type="button" data-category="대시보드·시황" role="tab" aria-selected="false">대시보드·시황</button>
+          <button class="chip" type="button" data-category="계산기·툴킷" role="tab" aria-selected="false">계산기·툴킷</button>
+          <button class="chip" type="button" data-category="퀀트·백테스트" role="tab" aria-selected="false">퀀트·백테스트</button>
+          <button class="chip" type="button" data-category="리서치" role="tab" aria-selected="false">리서치</button>
+          <button class="chip" type="button" data-category="보안·인프라" role="tab" aria-selected="false">보안·인프라</button>
+          <button class="chip" type="button" data-category="외부 큐레이션" role="tab" aria-selected="false">외부 큐레이션</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="catalog-section" aria-label="공개 도구 목록">
+      <div class="container">
+        <div id="card-grid" class="card-grid"></div>
+        <div id="empty-state" class="empty-state" hidden>
+          <p>조건에 맞는 도구가 없습니다. 검색어나 카테고리를 변경해 보세요.</p>
+          <button id="empty-reset" class="secondary-btn" type="button">전체 목록 보기</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-note">
+        <p><strong>공개 기준:</strong> GitHub <code>ohhyeongeun</code> 계정의 Public 저장소만 수록했으며, 비공개 저장소 및 개인 자산/계좌 데이터는 포함하지 않습니다.</p>
+        <p><strong>외부 출처 표기:</strong> DevNinja 대시보드 및 포크 저장소(FinanceDataReader, pykrx, yfinance, skfolio)는 원저작자 라이선스를 따르는 외부 큐레이션·포크 항목입니다.</p>
+      </div>
+      <div class="footer-links">
+        <span class="license-pill">MIT License</span>
+        <a href="https://github.com/ohhyeongeun/stock-tools-hub" target="_blank" rel="noopener noreferrer">Hub 저장소</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>
