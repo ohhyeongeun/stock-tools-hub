@@ -391,7 +391,12 @@
             </p>
           </div>
 
-          <h3 class="mt-12">내장 기준선 참고치 (교육용 단순화 가정)</h3>
+          <div class="card-head mt-12">
+            <h3>정적 스냅샷 / 기준선 참고치</h3>
+            <span class="badge warn" id="snapshot-badge">스냅샷 확인 중…</span>
+          </div>
+          <p class="muted" id="snapshot-meta" style="margin:0 0 8px;">./data/fiscal-latest.json 로드 대기 중…</p>
+          <div id="snapshot-live-rows" hidden></div>
           <div class="table-wrap">
             <table>
               <thead>

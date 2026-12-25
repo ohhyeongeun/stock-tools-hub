@@ -970,6 +970,66 @@ with urllib.request.urlopen(url, timeout=15) as resp:
 
 print(json.dumps(data, ensure_ascii=False, indent=2)[:2000])`;
 
+
+  async function loadStaticSnapshot() {
+    const badge = el("snapshot-badge");
+    const meta = el("snapshot-meta");
+    const liveBox = el("snapshot-live-rows");
+    if (!badge || !meta) return;
+    try {
+      const res = await fetch("./data/fiscal-latest.json", { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const dt = data.updatedAt ? String(data.updatedAt).slice(0, 10) : "-";
+      if (data.mode === "live") {
+        badge.textContent = `실시간 스냅샷 (${dt})`;
+        badge.className = "badge good";
+        meta.textContent = `출처: ${data.source || "openapi.openfiscaldata.go.kr"} · ${data.note || "정적 스냅샷 반영"}`;
+      } else {
+        badge.textContent = `기준선 스냅샷 (${dt})`;
+        badge.className = "badge warn";
+        meta.textContent = data.note || "내장 기준선 데이터로 동작 중입니다.";
+      }
+
+      if (Array.isArray(data.baseline) && data.baseline.length) {
+        el("baseline-tbody").innerHTML = data.baseline.map((row) => `
+          <tr>
+            <td>${esc(row.metric)}</td>
+            <td class="num"><strong>${esc(row.value)}</strong></td>
+            <td class="wrap">${esc(row.note)}</td>
+          </tr>
+        `).join("");
+      }
+
+      if (liveBox && Array.isArray(data.endpoints)) {
+        const okEps = data.endpoints.filter((ep) => ep && ep.status === "ok" && Array.isArray(ep.sampleRows) && ep.sampleRows.length > 0);
+        if (okEps.length > 0) {
+          liveBox.hidden = false;
+          liveBox.innerHTML = okEps.map((ep) => {
+            const keys = Object.keys(ep.sampleRows[0]).slice(0, 4);
+            const thead = keys.map((k) => `<th>${esc(k)}</th>`).join("");
+            const tbody = ep.sampleRows.slice(0, 5).map((row) =>
+              `<tr>${keys.map((k) => `<td class="wrap">${esc(row[k] ?? "")}</td>`).join("")}</tr>`
+            ).join("");
+            return `
+              <p class="muted" style="margin:8px 0 4px;"><strong>${esc(ep.label)}</strong> (${esc(ep.id)}, ${ep.rowCount}건 중 상위 5건)</p>
+              <div class="table-wrap" style="margin-bottom:8px;">
+                <table><thead><tr>${thead}</tr></thead><tbody>${tbody}</tbody></table>
+              </div>
+            `;
+          }).join("");
+        } else {
+          liveBox.hidden = true;
+          liveBox.innerHTML = "";
+        }
+      }
+    } catch {
+      badge.textContent = "오프라인 기준선";
+      badge.className = "badge warn";
+      meta.textContent = "정적 스냅샷(./data/fiscal-latest.json)을 불러오지 못해 내장 기준선 데이터로 동작합니다.";
+    }
+  }
+
   function initOpenFiscalPanel() {
     el("baseline-tbody").innerHTML = BASELINE_FISCAL.map((row) => `
       <tr>
@@ -1250,6 +1310,7 @@ print(json.dumps(data, ensure_ascii=False, indent=2)[:2000])`;
     initTheme();
     sim = newState("base");
     initOpenFiscalPanel();
+    loadStaticSnapshot();
     bindEvents();
     syncRulesFromSim();
     syncFiscalFromSim();
