@@ -1,0 +1,49 @@
+{
+  "source": "openapi.openfiscaldata.go.kr",
+  "updatedAt": "2026-12-25T16:21:45.307Z",
+  "mode": "baseline",
+  "note": "데모 모드(--demo)로 생성된 기준선 스냅샷입니다.",
+  "endpoints": [
+    {
+      "id": "UZZ1112702001053",
+      "label": "중앙정부 채무 현황",
+      "status": "skipped",
+      "rowCount": 0,
+      "sampleRows": []
+    },
+    {
+      "id": "QWGZK476252002533",
+      "label": "통합/관리재정수지",
+      "status": "skipped",
+      "rowCount": 0,
+      "sampleRows": []
+    }
+  ],
+  "baseline": [
+    {
+      "metric": "관리재정수지 (GDP 대비)",
+      "value": "-2.0% ~ -3.0%",
+      "note": "단순화 기준선 (추경 미반영)"
+    },
+    {
+      "metric": "국가채무비율 (GDP 대비)",
+      "value": "약 51.5%",
+      "note": "중앙+지방채무 시뮬레이션 초기값"
+    },
+    {
+      "metric": "가계부채비율 (GDP 대비)",
+      "value": "약 93.5%",
+      "note": "시뮬레이션 출발 기준선"
+    },
+    {
+      "metric": "한국은행 물가안정목표",
+      "value": "2.0%",
+      "note": "소비자물가상승률(CPI) 전년동기대비"
+    },
+    {
+      "metric": "기준 환율 벤치마크",
+      "value": "1,320원/USD",
+      "note": "환율 증강 준칙 갭 산출 기준"
+    }
+  ]
+}
