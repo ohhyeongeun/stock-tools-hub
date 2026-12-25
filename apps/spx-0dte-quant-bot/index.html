@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SPX 0DTE Quant Bot Lab | 비대칭 팻테일 옵션 크레딧 스프레드 시뮬레이터</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <meta name="referrer" content="no-referrer" />
+  <link rel="stylesheet" href="../lab.css" />
+  <style>
+    .source-banner {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+      background: var(--accent-soft); border: 1px solid var(--border); border-radius: var(--radius-sm);
+      padding: 9px 12px; font-size: 12px; margin-bottom: 12px;
+    }
+    .source-banner a { color: var(--accent); font-weight: 700; text-decoration: none; }
+    .source-banner a:hover { text-decoration: underline; }
+    .preset-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; align-items: center; }
+    .preset-btn {
+      border: 1px solid var(--border); background: var(--surface); color: var(--text-muted);
+      padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .preset-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .chart-box { width: 100%; min-height: 220px; }
+    .chart-box svg { width: 100%; height: auto; display: block; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .formula-box {
+      background: var(--surface-subtle); border: 1px solid var(--border); border-radius: var(--radius-sm);
+      padding: 10px 12px; font-family: var(--font-mono); font-size: 12px; overflow-x: auto; margin: 8px 0;
+    }
+    .status-ok { color: var(--good); font-weight: 700; }
+    .status-warn { color: var(--warn); font-weight: 700; }
+    .status-bad { color: var(--bad); font-weight: 700; }
+    .mt-12 { margin-top: 12px; }
+    .app-footer {
+      margin-top: 22px; padding-top: 12px; border-top: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
+      font-size: 12px; color: var(--text-soft);
+    }
+    .app-footer a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="app-header">
+      <div>
+        <p class="eyebrow">spx-0dte-quant-bot · MIT License · Zero-Dependency Quant Engine</p>
+        <h1>SPX 0DTE 옵션 퀀트 봇 랩</h1>
+        <p class="subtitle">비대칭 Student-t 팻테일 확률, 26구간 U자형 장중 분산 시계, 3단계 캐스케이드(US-TR→US-BO→US-CV), 보수적 이산 켈리 사이징, Cboe COB 원자적 체결 및 Calmar/Sharpe 파라미터 튜닝을 브라우저에서 즉시 검증합니다.</p>
+      </div>
+      <div class="header-actions">
+        <span class="badge good" id="active-preset-badge">SPX · 현금정산</span>
+        <button id="theme-btn" type="button">다크</button>
+      </div>
+    </header>
+
+    <div class="source-banner">
+      <span><strong>원 사양 출처:</strong> 아카라이브 주식 채널 <strong>최하영</strong> 님 공개 사양 (<a href="https://arca.live/b/stock/191772600?category=Docs&p=1" target="_blank" rel="noopener noreferrer">원문 게시글 보기</a>)</span>
+      <span><strong>오픈소스 저장소:</strong> <a href="https://github.com/ohhyeongeun/spx-0dte-quant-bot" target="_blank" rel="noopener noreferrer">ohhyeongeun/spx-0dte-quant-bot</a></span>
+    </div>
+
+    <div class="disclaimer">
+      <strong>면책 조항:</strong> 교육·연구·백테스트 검증용 오픈소스 시뮬레이터이며 투자 권유가 아닙니다. 모든 계산은 브라우저 내에서만 수행되며, 실전 투입 전 최소 1–2년 1분 NBBO 워크포워드 보정과 20–30거래일 모의 체결 검증이 필수입니다.
+    </div>
+
+    <div class="preset-bar" role="group" aria-label="자산 프리셋 선택">
+      <span style="font-size:12px;font-weight:700;color:var(--text-muted);">자산 프리셋:</span>
+      <button class="preset-btn active" type="button" data-preset="spx">SPX ($15k · 10–25pt · 현금정산)</button>
+      <button class="preset-btn" type="button" data-preset="xsp">XSP ($5k · 3–5pt · 현금정산)</button>
+      <button class="preset-btn" type="button" data-preset="equity">개별주식/SPYM (강제청산·배당락 차단)</button>
+      <button class="preset-btn" type="button" data-preset="btc">BTC 옵션 (코인 · 현금정산)</button>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button class="tab-btn active" type="button" data-tab="bt">1. 백테스트 · 워크포워드</button>
+      <button class="tab-btn" type="button" data-tab="pricer">2. 실시간 가치평가 · 켈리 계산기</button>
+      <button class="tab-btn" type="button" data-tab="tune">3. Calmar / Sharpe 튜너</button>
+      <button class="tab-btn" type="button" data-tab="clock">4. 분산 시계 · Cboe COB 체결</button>
+      <button class="tab-btn" type="button" data-tab="spec">5. 사양 요약 · 원작자 Q&A</button>
+    </div>
+
+    <!-- TAB 1: Backtest & Walk-Forward -->
+    <section class="panel" id="tab-bt">
+      <div class="card">
+        <h2>백테스트 시뮬레이션 설정 (사양 1–6절 완전 구현)</h2>
+        <div class="form-row">
+          <label class="field">거래일 수 (일)
+            <input type="number" id="bt-days" min="20" max="252" step="10" value="90" />
+          </label>
+          <label class="field">초기 자본 ($)
+            <input type="number" id="bt-equity" min="1000" max="500000" step="1000" value="15000" />
+          </label>
+          <label class="field">슬리피지 양보율 (미드→자연가): <span id="v-bt-slip">35%</span>
+            <input type="range" id="bt-slip" min="0" max="60" step="5" value="35" />
+          </label>
+          <label class="field">시드 (재현성)
+            <input type="number" id="bt-seed" min="1" max="99999" value="42" />
+          </label>
+        </div>
+        <div class="form-row">
+          <label class="field">US-TR 최소 엣지*: <span id="v-tr-edge">0.035</span>
+            <input type="range" id="in-tr-edge" min="0.020" max="0.050" step="0.002" value="0.035" />
+          </label>
+          <label class="field">US-BO 최소 엣지*: <span id="v-bo-edge">0.028</span>
+            <input type="range" id="in-bo-edge" min="0.018" max="0.045" step="0.002" value="0.028" />
+          </label>
+          <label class="field">US-CV 최소 엣지*: <span id="v-cv-edge">0.027</span>
+            <input type="range" id="in-cv-edge" min="0.018" max="0.045" step="0.002" value="0.027" />
+          </label>
+          <label class="field">켈리 배율 κ: <span id="v-kappa">0.30</span>
+            <input type="range" id="in-kappa" min="0.15" max="0.45" step="0.02" value="0.30" />
+          </label>
+        </div>
+        <div class="btn-group">
+          <button type="button" class="primary" id="btn-run-bt">백테스트 실행</button>
+          <button type="button" id="btn-bt-random">새 시드로 재실행</button>
+          <button type="button" id="btn-export-csv">체결 로그 CSV 다운로드</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="bt-kpis"></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>누적 자산곡선 (Equity Curve)</h2>
+          <div class="chart-box" id="eq-chart"></div>
+        </div>
+        <div class="card">
+          <h2>낙폭 추이 (Drawdown %)</h2>
+          <div class="chart-box" id="dd-chart"></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>VIX 레짐별 성과 분해 (사양 6-iii)</h2>
+          <div class="table-wrap" id="regime-table"></div>
+        </div>
+        <div class="card">
+          <h2>확률 캘리브레이션 & 단계/청산 분포 (사양 6-i)</h2>
+          <div class="table-wrap" id="calib-table"></div>
+          <div class="pill-row" id="stage-exit-pills"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>최근 체결 및 정산 로그 (최대 25건)</h2>
+        <div class="table-wrap" id="trade-log-table"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: Live Pricer & Kelly Calculator -->
+    <section class="panel" id="tab-pricer" hidden>
+      <div class="card">
+        <h2>실시간 수직 스프레드 가치평가 · 켈리 사이징 계산기 (식 1–18)</h2>
+        <div class="form-row">
+          <label class="field">방향 (S_t vs S_open)
+            <select id="pr-dir">
+              <option value="YES" selected>YES · 상승 우세 (Bull Put Credit Spread)</option>
+              <option value="NO">NO · 하락 우세 (Bear Call Credit Spread)</option>
+            </select>
+          </label>
+          <label class="field">현재 기초자산 가격 S_t
+            <input type="number" id="pr-spot" step="5" value="6000" />
+          </label>
+          <label class="field">숏 행사가 (K_short)
+            <input type="number" id="pr-kshort" step="5" value="5950" />
+          </label>
+          <label class="field">스프레드 폭 W (pt)
+            <input type="number" id="pr-width" step="5" value="10" />
+          </label>
+        </div>
+        <div class="form-row">
+          <label class="field">수취 크레딧 미드 Cr_mid ($)
+            <input type="number" id="pr-cr" step="0.05" value="1.50" />
+          </label>
+          <label class="field">콤보 호가 스프레드 ($)
+            <input type="number" id="pr-spread" step="0.05" value="0.10" />
+          </label>
+          <label class="field">레그당 편도 수수료 f_leg ($)
+            <input type="number" id="pr-fee" step="0.05" value="1.25" />
+          </label>
+          <label class="field">현재 시각 (ET, 09:30–15:55)
+            <input type="text" id="pr-time" value="11:30" />
+          </label>
+        </div>
+        <div class="form-row">
+          <label class="field">중기 변동성 σ_med (%): <span id="v-pr-vol">16.0%</span>
+            <input type="range" id="pr-vol" min="8" max="45" step="0.5" value="16" />
+          </label>
+          <label class="field">하방 자유도 ν_down: <span id="v-pr-nud">4.0</span>
+            <input type="range" id="pr-nud" min="3.0" max="6.0" step="0.25" value="4.0" />
+          </label>
+          <label class="field">상방 자유도 ν_up: <span id="v-pr-nuu">7.0</span>
+            <input type="range" id="pr-nuu" min="4.5" max="12.0" step="0.5" value="7.0" />
+          </label>
+          <label class="field">운용 자본 Equity ($)
+            <input type="number" id="pr-equity" step="1000" value="15000" />
+          </label>
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="pricer-kpis"></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>만기 페이오프 & 비대칭 팻테일 위험 구간 시각화</h2>
+          <div class="chart-box" id="payoff-chart"></div>
+        </div>
+        <div class="card">
+          <h2>체결·청산 규칙 판정 (Cboe COB / TP / Breach SL / EOD)</h2>
+          <div class="table-wrap" id="pricer-rules-table"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Table 2: 스프레드 폭별 1계약 최대 위험 및 최소 운용 자본 (p_mkt = 0.85 기준)</h2>
+        <div class="table-wrap" id="table2-wrap"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: Walk-Forward Calmar/Sharpe Tuner -->
+    <section class="panel" id="tab-tune" hidden>
+      <div class="card">
+        <h2>Table 1 별표(*) 파라미터 튜너 (Calmar / Sharpe 목적함수)</h2>
+        <p class="subtitle" style="margin:0 0 12px;">원작자 Q&A 권장 방식대로 <code>tr_min_edge</code>, <code>bo_min_edge</code>, <code>cv_min_edge</code>, <code>tr_beta</code> 조합을 <strong>Calmar (CAGR/MDD)</strong> 또는 <strong>Sharpe (CAGR/Vol)</strong> 기준으로 탐색합니다.</p>
+        <div class="form-row">
+          <label class="field">목적함수
+            <select id="tn-obj">
+              <option value="calmar" selected>Calmar Ratio (CAGR / MDD · 원작자 사용)</option>
+              <option value="sharpe">Sharpe Ratio (CAGR / Vol)</option>
+            </select>
+          </label>
+          <label class="field">검증 기간 (거래일)
+            <input type="number" id="tn-days" min="20" max="120" step="10" value="40" />
+          </label>
+          <label class="field">초기 자본 ($)
+            <input type="number" id="tn-equity" min="2000" max="200000" step="1000" value="15000" />
+          </label>
+          <label class="field">시드
+            <input type="number" id="tn-seed" min="1" max="99999" value="42" />
+          </label>
+        </div>
+        <div class="btn-group">
+          <button type="button" class="primary" id="btn-run-tune">파라미터 그리드 서치 실행 (24조합)</button>
+          <button type="button" id="btn-apply-best" disabled>1위 파라미터 백테스트 탭에 적용</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>상위 튜닝 결과 랭킹</h2>
+        <div class="table-wrap" id="tune-table"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: Intraday Variance Clock & COB Execution -->
+    <section class="panel" id="tab-clock" hidden>
+      <div class="grid-2">
+        <div class="card">
+          <h2>26구간 U자형 장중 분산 시계 (식 7)</h2>
+          <label class="field">현재 시각 슬라이더 (ET): <strong id="v-clock-time">11:30 ET</strong>
+            <input type="range" id="clock-minute" min="570" max="960" step="5" value="690" />
+          </label>
+          <div class="kpi-grid mt-12" id="clock-kpis"></div>
+          <div class="chart-box" id="clock-chart"></div>
+        </div>
+        <div class="card">
+          <h2>Cboe COB 원자적 멀티레그 체결 타임라인 (5.2절)</h2>
+          <p class="subtitle" style="margin:0 0 10px;">개별 레그 순차 주문 금지. 자연가 IOC 조건 미충족 시 미드 크레딧에서 대기 후 30초마다 1틱씩 최대 3회 하향 조정(TTL 240초)합니다.</p>
+          <div class="form-row">
+            <label class="field">미드 크레딧 Cr_mid ($)
+              <input type="number" id="cob-mid" step="0.05" value="1.55" />
+            </label>
+            <label class="field">최소 허용 크레딧 Cr_min ($)
+              <input type="number" id="cob-min" step="0.05" value="1.40" />
+            </label>
+            <label class="field">시나리오
+              <select id="cob-scenario">
+                <option value="passive_fill" selected>미드 대기 → 2틱 리프라이싱 후 체결</option>
+                <option value="natural_ioc">좁은 스프레드 + 충분한 엣지 → 자연가 IOC 즉시 체결</option>
+                <option value="soft_breach">엣지 경계 이탈 15초 연속 → 취소 후 60초 쿨다운</option>
+                <option value="reversal">기초자산 방향 반전 → 즉시 취소</option>
+              </select>
+            </label>
+          </div>
+          <div class="table-wrap mt-12" id="cob-timeline"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: Spec & Author Q&A -->
+    <section class="panel" id="tab-spec" hidden>
+      <div class="grid-2">
+        <div class="card">
+          <h2>핵심 수식 요약 (1–5절)</h2>
+          <div class="formula-box">
+            (1) Π_YES(S_T) = clip((S_T - K1) / W, 0, 1),  Π_NO = 1 - Π_YES<br />
+            (2) p_mkt = 1 - Cr/W,  c_fee,in = 2*f_leg / (100*W),  c = p_mkt + c_fee,in + c_fee,out<br />
+            (3) 최소 폭: 4*f_leg / (100*W) &lt;= 0.008  (f_leg=$1.25 ⇒ W &gt;= 10pt)<br />
+            (7) τ_eff(t) = (1/252) * max(Σ γ_b(t) w_b, 1e-6)<br />
+            (9) P_fat(K) = 0.50 + 0.88(Φ(d2)-0.50) [|d2|&lt;0.45]  /  0.70Φ(d2) + 0.30T_ν(d2)<br />
+            (10) V_true = (P_fat(K1) + 4*P_fat(K_mid) + P_fat(K2)) / 6<br />
+            (13) G = V_stage ln(1 + f(1-c)/c) + (1-V_stage) ln(1-f)<br />
+            (14) V_eff = min(V_stage, c + e_max),  f* = max(0, (V_eff-c)/(1-c)),  f = min(f_max, κ f*)<br />
+            (17) δ_breach = clip(0.15 * σ_med / √252, 0.0010, 0.0035)<br />
+            (18) EOD Pin Guard (15:50 ET): |S_t - K_short| &lt; max(1.5W, 0.0035 S_t)
+          </div>
+        </div>
+        <div class="card">
+          <h2>원작자(최하영) Q&A 실전 운용 요약</h2>
+          <ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.65;">
+            <li><strong>자산별 권장 자본:</strong> SPX 기준 <code>$15,000+</code> (폭 10–15pt), XSP 기준 <code>$5,000+</code> (폭 3–4pt). 수수료가 높은 브로커는 폭과 자본을 상향.</li>
+            <li><strong>개별 주식/ETF(SPYM 등):</strong> 당일 만기 옵션이 있는 날만 거래, <strong>장 마감 전 무조건 강제 청산</strong>, 배당락일 거래 주의/차단.</li>
+            <li><strong>코인 옵션(BTC):</strong> 원글 수익률 그래프는 BTC 실거래 기준. 현금 정산 구조.</li>
+            <li><strong>파라미터 튜닝:</strong> 사양의 기본 상수는 개별 주식/코인 실거래 기준이므로 SPX/XSP 적용 시 <strong>Calmar (CAGR/MDD)</strong> 또는 Sharpe 기준 워크포워드 재보정 필수.</li>
+            <li><strong>체결 & 데이터:</strong> SPX 실전 콤보는 보통 미드 대비 5틱 이내 체결. 고빈도 1분봉 옵션 데이터는 브로커 API 실시간 수집 활용.</li>
+            <li><strong>켈리 원칙:</strong> 계산된 계약 수 <code>N = 0</code>이면 절대 1계약으로 올림하지 않고 당일 진입 생략.</li>
+          </ul>
+          <div class="formula-box mt-12">
+            # Python 오픈소스 CLI 실행<br />
+            git clone https://github.com/ohhyeongeun/spx-0dte-quant-bot.git<br />
+            cd spx-0dte-quant-bot<br />
+            PYTHONPATH=src python -m spx_0dte_bot.cli demo --preset spx --days 60<br />
+            PYTHONPATH=src python -m spx_0dte_bot.cli tune --objective calmar
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="app-footer">
+      <span>원 사양 출처: <a href="https://arca.live/b/stock/191772600?category=Docs&p=1" target="_blank" rel="noopener noreferrer">최하영 (아카라이브 주식 채널)</a></span>
+      <span>오픈소스 코드: <a href="https://github.com/ohhyeongeun/spx-0dte-quant-bot" target="_blank" rel="noopener noreferrer">ohhyeongeun/spx-0dte-quant-bot</a> (MIT License)</span>
+    </footer>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

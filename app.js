@@ -1,5 +1,21 @@
 const TOOLS = [
   {
+    slug: "spx-0dte-quant-bot",
+    name: "SPX 0DTE Quant Bot Lab",
+    shortName: "SPX 0DTE 옵션 봇",
+    category: "퀀트·백테스트",
+    type: "live",
+    status: "라이브",
+    liveUrl: "https://ohhyeongeun.github.io/stock-tools-hub/apps/spx-0dte-quant-bot/",
+    repoUrl: "https://github.com/ohhyeongeun/spx-0dte-quant-bot",
+    license: "MIT",
+    language: "Python / JS",
+    summary: "비대칭 Student-t 팻테일·U자형 분산 시계·3단계 캐스케이드·이산 켈리·Calmar 튜너 기반 SPX/XSP/SPYM/BTC 0DTE 크레딧 스프레드 봇 (원 사양: 아카라이브 최하영).",
+    tip: "SPX·XSP·개별주식(강제청산/배당락 차단)·BTC 프리셋으로 백테스트, 실시간 스프레드 가치평가·켈리 사이징, Calmar/Sharpe 파라미터 튜닝을 즉시 실행합니다.",
+    cmd: "git clone https://github.com/ohhyeongeun/spx-0dte-quant-bot.git && cd spx-0dte-quant-bot && PYTHONPATH=src python -m spx_0dte_bot.cli demo",
+    tags: ["옵션", "0DTE", "SPX", "XSP", "켈리", "크레딧스프레드", "Calmar", "최하영"]
+  },
+  {
     slug: "stock-community-toolkit",
     name: "Stock Community Toolkit",
     shortName: "물타기·세금 툴킷",
@@ -455,11 +471,20 @@ async function copyText(text, okMsg = "복사했습니다.") {
 }
 
 /* Theme */
+function syncIframeTheme(theme) {
+  try {
+    if (appIframe && appIframe.contentWindow) {
+      appIframe.contentWindow.postMessage({ type: "hub-theme", theme }, "*");
+    }
+  } catch (_) {}
+}
+
 function applyTheme(theme) {
   document.documentElement.setAttribute("data-theme", theme);
   const label = theme === "dark" ? "라이트" : "다크";
   topbarThemeToggle.textContent = label;
   sidebarThemeToggle.textContent = label;
+  syncIframeTheme(theme);
   try {
     localStorage.setItem("stock-hub-theme", theme);
   } catch (_) {}
@@ -692,6 +717,7 @@ appIframe.addEventListener("load", () => {
   clearTimeout(loadTimer);
   frameLoading.hidden = true;
   frameFallback.hidden = true;
+  syncIframeTheme(document.documentElement.getAttribute("data-theme") || "light");
 });
 
 appIframe.addEventListener("error", () => {
@@ -865,6 +891,41 @@ document.addEventListener("click", (e) => {
   const copyBtn = e.target.closest("[data-copy-cmd]");
   if (copyBtn) {
     copyText(copyBtn.dataset.copyCmd, "클립보드에 복사했습니다.");
+  }
+});
+
+const btnPrevApp = document.getElementById("btn-prev-app");
+const btnNextApp = document.getElementById("btn-next-app");
+
+function switchAdjacentApp(delta) {
+  if (!state.activeSlug || !LIVE_APPS.length) return;
+  const idx = LIVE_APPS.findIndex((a) => a.slug === state.activeSlug);
+  if (idx < 0) return;
+  const nextIdx = (idx + delta + LIVE_APPS.length) % LIVE_APPS.length;
+  location.hash = `#app/${LIVE_APPS[nextIdx].slug}`;
+}
+
+if (btnPrevApp) btnPrevApp.addEventListener("click", () => switchAdjacentApp(-1));
+if (btnNextApp) btnNextApp.addEventListener("click", () => switchAdjacentApp(1));
+
+document.addEventListener("keydown", (e) => {
+  const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
+  const isTyping = tag === "input" || tag === "textarea" || tag === "select";
+  if (e.key === "/" && !isTyping && !viewHome.hidden) {
+    e.preventDefault();
+    homeSearch.focus();
+    homeSearch.select();
+  } else if (e.key === "Escape") {
+    if (state.focusMode) {
+      state.focusMode = false;
+      appShell.classList.remove("focus-mode");
+      btnFocusToggle.textContent = "전체화면";
+    } else if (!viewHome.hidden && (state.homeQuery || state.homeCategory !== "전체")) {
+      resetHome();
+    }
+  } else if (e.altKey && !viewApp.hidden && (e.key === "[" || e.key === "]")) {
+    e.preventDefault();
+    switchAdjacentApp(e.key === "]" ? 1 : -1);
   }
 });
 
