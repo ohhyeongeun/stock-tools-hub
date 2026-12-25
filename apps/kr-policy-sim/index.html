@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>한국 경제정책 시뮬레이션 (한은 · 재정 · 금융위) | KR Policy Sim</title>
+  <!-- 엄격 CSP: script-src 'self' 유지, connect-src는 사용자 선택형 열린재정 Open API BYOK 조회에만 한정 허용 -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://openapi.openfiscaldata.go.kr; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <meta name="referrer" content="no-referrer" />
+  <link rel="stylesheet" href="../lab.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="container kr-container">
+    <header class="app-header">
+      <div>
+        <p class="eyebrow">BOK · MOEF · FSC Policy Coordination Simulator</p>
+        <h1>한국 경제정책 시뮬레이션 (한은 · 재정 · 금융위)</h1>
+        <p class="subtitle">
+          16분기(4년) 동안 <strong>한국은행 통화정책</strong>, <strong>재정정책(기재부·재경부)</strong>, <strong>금융위원회 금융안정</strong> 3축을 조율하며
+          CPI 목표(2.0%), 원/달러 환율, 가계부채, 부동산·PF 위험, 국가채무(<code>r−g</code>) 동학을 동시에 관리하는 거시 시뮬레이터입니다.
+        </p>
+      </div>
+      <div class="header-actions">
+        <span class="badge" id="quarter-badge">1Q / 16Q</span>
+        <span class="badge good" id="score-badge">점수 0</span>
+        <button id="btn-archive" type="button">엔딩 도감</button>
+        <button id="btn-reset" type="button">새 임기</button>
+        <button id="theme-btn" type="button">다크</button>
+      </div>
+    </header>
+
+    <div class="disclaimer">
+      <strong>교육·참고 안내:</strong> 실제 거시·재정·금융안정 정책 프레임워크를 단순화한 교육용 시뮬레이터입니다.
+      등장인물과 대사는 가상의 기관 아키타입이며 실존 인물을 대변하지 않습니다. 투자·정책 판단의 근거로 사용하지 마세요.
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="한국 경제정책 시뮬레이터 탭">
+      <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="sim">시뮬레이션 (3대 정책축)</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="rules">정책 준칙 비교 (한국형)</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="fiscal">재정 동학 · 열린재정 BYOK</button>
+    </nav>
+
+    <!-- TAB 1: SIMULATION -->
+    <div class="panel" id="panel-sim" role="tabpanel">
+      <section class="preset-bar" aria-label="시나리오 프리셋">
+        <span class="preset-label">시나리오 시작:</span>
+        <div class="btn-group" id="preset-buttons">
+          <button type="button" class="chip-btn active" data-preset="base">기본 국면</button>
+          <button type="button" class="chip-btn" data-preset="fx">고환율·고물가</button>
+          <button type="button" class="chip-btn" data-preset="pf">부동산·PF 경색</button>
+          <button type="button" class="chip-btn" data-preset="slump">내수 침체·추경 압박</button>
+        </div>
+        <span class="best-score muted" id="best-score-text">최고 기록: -</span>
+      </section>
+
+      <section class="kpi-grid kr-kpi-grid" id="kpi-grid" aria-label="핵심 거시·재정·금융 지표"></section>
+
+      <div class="kr-layout">
+        <!-- Left: 3-Pillar Policy Console -->
+        <section class="card control-card" aria-label="3대 정책축 결정 패널">
+          <div class="card-head">
+            <h2>이번 분기 3대 정책 결정</h2>
+            <span class="badge" id="rule-status-badge">적정 구간</span>
+          </div>
+
+          <!-- Pillar 1: BOK Monetary Policy -->
+          <div class="pillar-box">
+            <div class="pillar-title">
+              <span class="pillar-tag bok">1축 · 한국은행</span>
+              <strong>통화정책 &amp; 외환</strong>
+            </div>
+
+            <div class="rate-row">
+              <span class="rate-label">기준금리 (BOK Base Rate)</span>
+              <strong class="rate-value" id="v-rate">3.00%</strong>
+            </div>
+            <input type="range" id="in-rate" min="0.5" max="7.5" step="0.25" value="3.00" aria-label="한국은행 기준금리 슬라이더" />
+            <div class="rate-ticks" aria-hidden="true">
+              <span>0.50%</span>
+              <span>2.25%</span>
+              <span>4.00%</span>
+              <span>5.75%</span>
+              <span>7.50%</span>
+            </div>
+            <div class="btn-group mt-8">
+              <button type="button" class="sm" data-rate-delta="-0.5">-50bp</button>
+              <button type="button" class="sm" data-rate-delta="-0.25">-25bp</button>
+              <button type="button" class="sm" data-rate-delta="0.25">+25bp</button>
+              <button type="button" class="sm" data-rate-delta="0.5">+50bp</button>
+              <button type="button" class="sm rule-snap" id="btn-snap-taylor">테일러 룰 맞추기</button>
+            </div>
+
+            <div class="taylor-box mt-8">
+              <div class="taylor-head">
+                <span>한국형 4대 정책 준칙 참고금리</span>
+                <strong id="v-rule-ref">3.00%</strong>
+              </div>
+              <div class="taylor-track" aria-hidden="true">
+                <div class="taylor-marker taylor-ref" id="marker-ref"></div>
+                <div class="taylor-marker taylor-rate" id="marker-rate"></div>
+              </div>
+              <div class="mini-rules-grid" id="mini-rules-grid"></div>
+              <p class="muted mb-0 mt-8" id="rule-note">현재 결정 금리가 적정 구간에 가깝습니다.</p>
+            </div>
+
+            <div class="stance-grid mt-8">
+              <div class="stance-group">
+                <span class="stance-label">포워드 가이던스</span>
+                <div class="seg-group" id="tone-group" role="group" aria-label="포워드 가이던스">
+                  <button type="button" class="seg-btn" data-tone="hawk">매파적</button>
+                  <button type="button" class="seg-btn active" data-tone="neutral">중립</button>
+                  <button type="button" class="seg-btn" data-tone="dove">비둘기파적</button>
+                </div>
+              </div>
+              <div class="stance-group">
+                <span class="stance-label">외환시장 스탠스</span>
+                <div class="seg-group" id="fx-group" role="group" aria-label="외환 개입 스탠스">
+                  <button type="button" class="seg-btn active" data-fx="none">개입 없음</button>
+                  <button type="button" class="seg-btn" data-fx="verbal">구두개입</button>
+                  <button type="button" class="seg-btn" data-fx="smooth">시장안정조치</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pillar 2: MOEF Fiscal Policy -->
+          <div class="pillar-box mt-12">
+            <div class="pillar-title">
+              <span class="pillar-tag moef">2축 · 기재부·재경부</span>
+              <strong>재정정책 &amp; r−g 동학</strong>
+            </div>
+            <div class="stance-group">
+              <span class="stance-label">재정 기조</span>
+              <div class="seg-group" id="fiscal-group" role="group" aria-label="재정 기조">
+                <button type="button" class="seg-btn" data-fiscal="tight">긴축</button>
+                <button type="button" class="seg-btn active" data-fiscal="neutral">중립</button>
+                <button type="button" class="seg-btn" data-fiscal="expand">확장/추경</button>
+              </div>
+            </div>
+            <label class="field mt-8" for="fiscal-note">세입·세출 조정 메모 (선택)
+              <input type="text" id="fiscal-note" maxlength="60" placeholder="예: 취약계층 선별지원, SOC 집행 속도조절 등" />
+            </label>
+            <div class="domar-mini mt-8" id="domar-mini"></div>
+          </div>
+
+          <!-- Pillar 3: FSC Financial Stability -->
+          <div class="pillar-box mt-12">
+            <div class="pillar-title">
+              <span class="pillar-tag fsc">3축 · 금융위원회</span>
+              <strong>금융안정 &amp; 거시건전성</strong>
+            </div>
+            <div class="stance-grid">
+              <div class="stance-group">
+                <span class="stance-label">스트레스 DSR 단계</span>
+                <div class="seg-group" id="dsr-group" role="group" aria-label="스트레스 DSR 단계">
+                  <button type="button" class="seg-btn" data-dsr="1">1단계</button>
+                  <button type="button" class="seg-btn active" data-dsr="2">2단계</button>
+                  <button type="button" class="seg-btn" data-dsr="3">3단계</button>
+                </div>
+              </div>
+              <div class="stance-group">
+                <span class="stance-label">가계부채·PF 구조조정</span>
+                <div class="seg-group" id="pf-group" role="group" aria-label="가계부채 및 PF 스탠스">
+                  <button type="button" class="seg-btn" data-pf="ease">완화</button>
+                  <button type="button" class="seg-btn active" data-pf="manage">관리</button>
+                  <button type="button" class="seg-btn" data-pf="tight">강화</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="cast-panel mt-12">
+            <h3>정책 협의체 · 시장 호감도 (신뢰도)</h3>
+            <div id="cast-bars"></div>
+          </div>
+        </section>
+
+        <!-- Right: Visual Novel Briefing Card -->
+        <section class="card vn-card" aria-label="분기 브리핑 대화 카드">
+          <div id="vn-active-view">
+            <div class="vn-top">
+              <span class="badge" id="event-tag">정책 협의</span>
+              <span class="muted" id="event-quarter-label">2026 Q1 · 임기 1분기</span>
+            </div>
+
+            <div class="vn-stage" id="vn-stage">
+              <div class="vn-portrait" id="vn-portrait" aria-hidden="true"></div>
+              <div class="vn-bubble">
+                <div class="vn-speaker-row">
+                  <strong class="vn-speaker-name" id="vn-speaker-name">금통위 매파 위원</strong>
+                  <span class="vn-speaker-role" id="vn-speaker-role">물가 안정 파수꾼</span>
+                </div>
+                <p class="vn-headline" id="vn-headline"></p>
+                <p class="vn-dialogue" id="vn-dialogue"></p>
+              </div>
+            </div>
+
+            <div class="vn-choices-wrap">
+              <p class="vn-choices-hint">3대 정책(한은·재정·금융위)을 조정한 뒤, 대응안을 선택해 다음 분기로 진행하세요.</p>
+              <div class="vn-choices" id="vn-choices"></div>
+            </div>
+
+            <div class="vn-feedback" id="vn-feedback" hidden></div>
+          </div>
+
+          <div id="vn-ending-view" class="ending-view" hidden>
+            <p class="eyebrow" id="ending-tier">ENDING</p>
+            <h2 id="ending-title">엔딩 제목</h2>
+            <p class="ending-desc" id="ending-desc"></p>
+            <div class="ending-stats" id="ending-stats"></div>
+            <div class="btn-group mt-12">
+              <button type="button" class="primary" id="btn-replay">다시 임기 시작</button>
+              <button type="button" id="btn-ending-archive">엔딩 도감 보기</button>
+            </div>
+          </div>
+
+          <!-- Compact SVG Chart right under the dialogue card for desktop balance -->
+          <div class="chart-inline-card mt-12">
+            <div class="card-head">
+              <h3>거시·재정·환율·신뢰도 추이 (SVG)</h3>
+              <div class="chart-legend" aria-label="차트 범례">
+                <span class="leg leg-rate">기준금리</span>
+                <span class="leg leg-cpi">CPI</span>
+                <span class="leg leg-fx">원/달러(환산)</span>
+                <span class="leg leg-debt">국가채무(÷10)</span>
+                <span class="leg leg-cred">신뢰도(÷10)</span>
+              </div>
+            </div>
+            <div class="chart-box" id="macro-chart"></div>
+            <p class="muted mt-8 mb-0">
+              원/달러는 <code>(환율−1000)/100</code>, 국가채무비율과 신뢰도는 <code>÷10</code>으로 0~10 축에 함께 표시됩니다. 빨간 점선은 CPI 목표 2.0%입니다.
+            </p>
+          </div>
+        </section>
+      </div>
+
+      <section class="card mt-12">
+        <div class="card-head">
+          <h2>분기별 3축 정책 결정 로그</h2>
+          <span class="muted" id="log-count">0건</span>
+        </div>
+        <div class="table-wrap log-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>분기</th>
+                <th>한은 (금리/톤/외환)</th>
+                <th>재정 · 금융위</th>
+                <th>화자 · 선택</th>
+                <th class="num">CPI</th>
+                <th class="num">환율</th>
+                <th class="num">국가채무</th>
+                <th class="num">신뢰</th>
+              </tr>
+            </thead>
+            <tbody id="log-tbody">
+              <tr><td colspan="8" class="muted">아직 진행된 분기가 없습니다. 오른쪽 브리핑 카드에서 선택지를 골라 시작하세요.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- TAB 2: KOREAN POLICY RULES -->
+    <div class="panel" id="panel-rules" role="tabpanel" hidden>
+      <div class="card">
+        <div class="card-head">
+          <h2>한국형 4대 통화정책 준칙 비교</h2>
+          <button type="button" class="sm" id="btn-sync-rules">현재 시뮬레이션 상태 반영</button>
+        </div>
+        <p class="subtitle" style="margin-bottom:12px;">
+          소규모 개방경제와 높은 가계부채 비중이라는 한국 경제의 특성을 반영해, 기본 테일러 준칙에
+          <strong>원/달러 환율 갭</strong>과 <strong>가계부채 증가율</strong>, <strong>금리 관성(평활화)</strong>을 추가한 4대 준칙을 실시간으로 비교합니다.
+        </p>
+
+        <div class="form-row">
+          <label class="field">CPI 물가상승률 π (%): <span id="rv-pi">2.60%</span>
+            <input type="range" id="r-pi" min="-0.5" max="7.5" step="0.1" value="2.6" />
+          </label>
+          <label class="field">GDP 성장률 갭 (g−g*, %p): <span id="rv-gap">0.00%p</span>
+            <input type="range" id="r-gap" min="-3.0" max="3.0" step="0.1" value="0.0" />
+          </label>
+          <label class="field">환율 절하 압력 (기준대비 %): <span id="rv-fx">2.0%</span>
+            <input type="range" id="r-fx" min="-10" max="20" step="0.5" value="2.0" />
+          </label>
+          <label class="field">가계부채 증가율 ΔHD (%): <span id="rv-hd">3.5%</span>
+            <input type="range" id="r-hd" min="-2.0" max="12.0" step="0.5" value="3.5" />
+          </label>
+          <label class="field">중립 실질금리 r* (%): <span id="rv-rstar">0.75%</span>
+            <input type="range" id="r-rstar" min="-0.5" max="2.5" step="0.25" value="0.75" />
+          </label>
+          <label class="field">직전 기준금리 i<sub>t-1</sub> (%): <span id="rv-prev">3.00%</span>
+            <input type="range" id="r-prev" min="0.5" max="7.5" step="0.25" value="3.0" />
+          </label>
+          <label class="field">관성 계수 ρ: <span id="rv-rho">0.75</span>
+            <input type="range" id="r-rho" min="0.5" max="0.95" step="0.05" value="0.75" />
+          </label>
+        </div>
+
+        <div class="chart-box mt-12" id="rules-chart"></div>
+      </div>
+
+      <div class="card">
+        <h2>준칙별 수식 · 현재 결정 금리 대비 괴리</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>정책 준칙</th>
+                <th>단순화 수식 (π*=2.0%, HD*=3.0%)</th>
+                <th class="num">제안 금리</th>
+                <th class="num">현재 금리 괴리</th>
+                <th>정책 함의</th>
+              </tr>
+            </thead>
+            <tbody id="rules-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: FISCAL DYNAMICS & OPENFISCAL BYOK -->
+    <div class="panel" id="panel-fiscal" role="tabpanel" hidden>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <h2>Domar / Blanchard 국가채무 동학 (5년 투영)</h2>
+            <button type="button" class="sm" id="btn-sync-fiscal">현재 시뮬레이션 값 반영</button>
+          </div>
+          <p class="muted" style="margin:0 0 10px;">
+            근사식: <code>Δd<sub>t</sub> ≈ ((r − g) / (1 + g)) · d<sub>t-1</sub> − pb<sub>t</sub></code> (단위: GDP 대비 %)
+          </p>
+          <div class="form-row">
+            <label class="field">초기 국가채무비율 d<sub>0</sub> (%): <span id="fv-d0">51.5%</span>
+              <input type="range" id="f-d0" min="30" max="120" step="0.5" value="51.5" />
+            </label>
+            <label class="field">명목 유효이자율 r (%): <span id="fv-r">3.30%</span>
+              <input type="range" id="f-r" min="1.0" max="7.5" step="0.1" value="3.3" />
+            </label>
+            <label class="field">명목 성장률 g (%): <span id="fv-g">4.20%</span>
+              <input type="range" id="f-g" min="-1.0" max="8.0" step="0.1" value="4.2" />
+            </label>
+            <label class="field">기초재정수지 pb (% GDP): <span id="fv-pb">-1.8%</span>
+              <input type="range" id="f-pb" min="-6.0" max="4.0" step="0.1" value="-1.8" />
+            </label>
+          </div>
+          <div class="domar-summary mt-8" id="domar-summary"></div>
+          <div class="chart-box mt-12" id="domar-chart"></div>
+        </div>
+
+        <!-- OpenFiscal BYOK Panel -->
+        <div class="card">
+          <div class="card-head">
+            <h2>열린재정 Open API (BYOK · 선택형)</h2>
+            <span class="badge warn" id="api-status-badge">오프라인 기준선</span>
+          </div>
+          <div class="security-note">
+            <strong>보안 안내:</strong> 입력한 API 키는 <strong>브라우저 메모리(또는 선택 시 <code>sessionStorage</code>)</strong>에만 임시 보관됩니다.
+            저장소 코드·Git 이력·제3자 서버에는 절대 저장되거나 전송되지 않습니다.
+          </div>
+
+          <label class="field mt-8" for="openfiscal-key">열린재정 Open API 인증키 (Key)
+            <input type="password" id="openfiscal-key" autocomplete="off" spellcheck="false" placeholder="본인의 openapi.openfiscaldata.go.kr 인증키 입력 (저장되지 않음)" />
+          </label>
+          <div class="byok-options mt-8">
+            <label class="check-label">
+              <input type="checkbox" id="chk-session-store" />
+              <span>이 탭이 열려 있는 동안만 <code>sessionStorage</code>에 임시 유지</span>
+            </label>
+          </div>
+
+          <label class="field mt-8" for="openfiscal-service">조회 엔드포인트 (예시 서비스 코드)
+            <select id="openfiscal-service">
+              <option value="QWGZK476252002533">통합재정수지 / 관리재정수지 (QWGZK476252002533)</option>
+              <option value="UZZ1112702001053">중앙정부 채무 현황 (UZZ1112702001053)</option>
+              <option value="FYB0000100000001">세입·세출 결산 개요 (예시 코드 — 직접 변경 가능)</option>
+            </select>
+          </label>
+
+          <div class="btn-group mt-8">
+            <button type="button" class="primary sm" id="btn-fetch-openfiscal">열린재정 API 조회</button>
+            <button type="button" class="danger sm" id="btn-clear-key">키 지우기</button>
+          </div>
+
+          <div class="api-result mt-12" id="api-result">
+            <strong>현재 모드: 내장 기준선 데이터 사용 중</strong>
+            <p class="muted mb-0 mt-8">
+              키 없이도 시뮬레이터의 모든 기능은 오프라인 기준선 데이터로 정상 작동합니다.
+              브라우저에서 직접 호출할 때 CORS 정책이나 네트워크 오류로 차단될 수 있으며, 이 경우 아래 로컬 Python 스크립트로 조회할 수 있습니다.
+            </p>
+          </div>
+
+          <h3 class="mt-12">내장 기준선 참고치 (교육용 단순화 가정)</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>지표</th>
+                  <th class="num">기준값</th>
+                  <th>비고</th>
+                </tr>
+              </thead>
+              <tbody id="baseline-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>로컬 Python 열린재정 수집 스니펫 (CORS 우회용)</h2>
+          <button type="button" class="sm" id="btn-copy-python">코드 복사</button>
+        </div>
+        <p class="muted" style="margin:0 0 8px;">
+          키를 코드에 하드코딩하지 말고 반드시 환경변수 <code>OPENFISCAL_API_KEY</code>로 주입하세요.
+        </p>
+        <pre class="code-box" id="python-snippet"></pre>
+      </div>
+    </div>
+
+    <!-- Ending Archive Modal -->
+    <div class="modal-backdrop" id="archive-modal" hidden>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="archive-title">
+        <div class="card-head">
+          <h2 id="archive-title">엔딩 도감 &amp; 최고 기록</h2>
+          <button type="button" class="sm" id="btn-close-archive">닫기</button>
+        </div>
+        <p class="muted" id="archive-summary"></p>
+        <div class="archive-grid" id="archive-grid"></div>
+        <div class="btn-group mt-12">
+          <button type="button" class="danger sm" id="btn-clear-archive">기록 초기화</button>
+        </div>
+      </div>
+    </div>
+
+    <footer class="app-footer">
+      <span>허브 통합 앱: <a href="https://github.com/ohhyeongeun/stock-tools-hub" target="_blank" rel="noopener noreferrer">ohhyeongeun/stock-tools-hub</a> (MIT)</span>
+      <span>한은 통화 · 재정 r−g · 금융위 스트레스 DSR · 열린재정 BYOK</span>
+    </footer>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>
