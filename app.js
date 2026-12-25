@@ -263,6 +263,21 @@ const TOOLS = [
     tags: ["CKKS", "동형암호", "보안", "Lean4"]
   },
   {
+    slug: "us-fed-sim",
+    name: "미연시 · 미국 연방 시뮬레이션",
+    shortName: "미연시 (연준 시뮬)",
+    category: "리서치",
+    type: "live",
+    status: "라이브",
+    liveUrl: "https://ohhyeongeun.github.io/stock-tools-hub/apps/us-fed-sim/",
+    repoUrl: "https://github.com/ohhyeongeun/stock-tools-hub/tree/main/apps/us-fed-sim",
+    license: "MIT",
+    language: "HTML/JS",
+    summary: "16분기 연준 의장 시뮬레이션(비주얼 노벨 선택지) · MPR 5대 정책 준칙 · FRB/US·DSGE·HLW 모형 비교 · 12개 지역연은 SVG 지도.",
+    tip: "금리·QE/QT·가이던스로 듀얼 맨데이트와 신뢰도를 지키며 연착륙 진엔딩에 도전하고, 5대 정책 준칙과 12개 지역연은 성향을 실시간 비교합니다.",
+    tags: ["미연시", "연준", "FOMC", "테일러룰", "거시경제"]
+  },
+  {
     slug: "financedatareader",
     name: "FinanceDataReader (Fork)",
     category: "외부 큐레이션",
