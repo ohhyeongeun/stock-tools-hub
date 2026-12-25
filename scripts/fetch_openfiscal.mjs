@@ -3,6 +3,13 @@
  * OpenFiscal (열린재정) static snapshot fetcher for kr-policy-sim.
  * Zero external dependencies — uses standard Node 20 fetch().
  *
+ * Root-cause notes from live probing:
+ * - Previously used UZZ1112702001053 / QWGZK476252002533 returned ERROR-310 (service not found).
+ * - Verified live services (return ERROR-290 on dummy key instead of ERROR-310):
+ *     * TotalExpenditure5      (총지출 현황)
+ *     * ExpendituresSettlement (세출 결산 현황)
+ * - OpenFiscal can return HTTP 201 with text/html and double-encoded JSON strings.
+ *
  * Usage:
  *   OPENFISCAL_API_KEY=... node scripts/fetch_openfiscal.mjs
  *   node scripts/fetch_openfiscal.mjs --demo
@@ -20,16 +27,20 @@ const API_KEY = (process.env.OPENFISCAL_API_KEY || "").trim();
 
 const ENDPOINTS = [
   {
-    id: "UZZ1112702001053",
-    label: "중앙정부 채무 현황",
-    urlBase: "https://openapi.openfiscaldata.go.kr/UZZ1112702001053"
+    id: "TotalExpenditure5",
+    label: "총지출 현황",
+    urlBase: "https://openapi.openfiscaldata.go.kr/TotalExpenditure5",
+    yearParam: "FSCL_YY"
   },
   {
-    id: "QWGZK476252002533",
-    label: "통합/관리재정수지",
-    urlBase: "https://openapi.openfiscaldata.go.kr/QWGZK476252002533"
+    id: "ExpendituresSettlement",
+    label: "세출 결산 현황",
+    urlBase: "https://openapi.openfiscaldata.go.kr/ExpendituresSettlement",
+    yearParam: "FSCL_YY"
   }
 ];
+
+const YEAR_CANDIDATES = ["2025", "2024", "2026", ""];
 
 const BASELINE_ROWS = [
   { metric: "관리재정수지 (GDP 대비)", value: "-2.0% ~ -3.0%", note: "단순화 기준선 (추경 미반영)" },
@@ -58,6 +69,83 @@ function safeErr(...args) {
   console.error(...args.map((a) => maskSecret(a)));
 }
 
+/**
+ * OpenFiscal sometimes returns double-encoded JSON strings with Content-Type: text/html.
+ * Unwrap up to 2 JSON.parse passes safely; fallback to XML <CODE>/<MESSAGE> detection.
+ */
+function parseOpenFiscalBody(rawText) {
+  const trimmed = String(rawText ?? "").trim();
+  if (!trimmed) {
+    return { parsed: null, xmlCode: null, xmlMessage: null, isXml: false };
+  }
+
+  let candidate = trimmed;
+  for (let pass = 0; pass < 2; pass += 1) {
+    try {
+      const val = JSON.parse(candidate);
+      if (typeof val === "string") {
+        candidate = val.trim();
+        continue;
+      }
+      return { parsed: val, xmlCode: null, xmlMessage: null, isXml: false };
+    } catch {
+      break;
+    }
+  }
+
+  // XML fallback detection (if API ignores Type=json)
+  if (trimmed.startsWith("<")) {
+    const codeMatch = trimmed.match(/<CODE[^>]*>([^<]+)<\/CODE>/i);
+    const msgMatch = trimmed.match(/<MESSAGE[^>]*>([^<]+)<\/MESSAGE>/i);
+    return {
+      parsed: null,
+      xmlCode: codeMatch ? maskSecret(codeMatch[1].trim()) : null,
+      xmlMessage: msgMatch ? maskSecret(msgMatch[1].trim()) : null,
+      isXml: true
+    };
+  }
+
+  return { parsed: null, xmlCode: null, xmlMessage: null, isXml: false };
+}
+
+function extractResultMeta(parsed, serviceId) {
+  if (!parsed || typeof parsed !== "object") {
+    return { resultCode: null, resultMessage: null, topKeys: [] };
+  }
+  const topKeys = Object.keys(parsed).slice(0, 8);
+  let resObj = null;
+
+  if (parsed.RESULT && typeof parsed.RESULT === "object") {
+    resObj = parsed.RESULT;
+  } else if (Array.isArray(parsed[serviceId])) {
+    for (const part of parsed[serviceId]) {
+      if (part && Array.isArray(part.head)) {
+        for (const h of part.head) {
+          if (h && h.RESULT && typeof h.RESULT === "object") {
+            resObj = h.RESULT;
+            break;
+          }
+        }
+      }
+    }
+  } else if (Array.isArray(parsed.head)) {
+    for (const h of parsed.head) {
+      if (h && h.RESULT && typeof h.RESULT === "object") {
+        resObj = h.RESULT;
+        break;
+      }
+    }
+  }
+
+  return {
+    resultCode: resObj && resObj.CODE ? maskSecret(String(resObj.CODE).trim()) : null,
+    resultMessage: resObj && resObj.MESSAGE
+      ? maskSecret(String(resObj.MESSAGE).replace(/^"|"$/g, "").replace(/\\n/g, " ").trim()).slice(0, 160)
+      : null,
+    topKeys
+  };
+}
+
 function extractRows(json, serviceId) {
   if (!json || typeof json !== "object") return [];
   const block = json[serviceId];
@@ -67,6 +155,14 @@ function extractRows(json, serviceId) {
     }
   }
   if (Array.isArray(json.row)) return json.row;
+  // Fallback: check any top-level array containing { row: [...] }
+  for (const val of Object.values(json)) {
+    if (Array.isArray(val)) {
+      for (const part of val) {
+        if (part && Array.isArray(part.row)) return part.row;
+      }
+    }
+  }
   return [];
 }
 
@@ -81,13 +177,16 @@ function summarizeRow(row) {
   return Object.keys(clean).length ? clean : null;
 }
 
-async function fetchEndpoint(ep) {
+async function fetchEndpointOnce(ep, year) {
   const params = new URLSearchParams({
     Key: API_KEY,
     Type: "json",
     pIndex: "1",
     pSize: "20"
   });
+  if (year && ep.yearParam) {
+    params.set(ep.yearParam, year);
+  }
   const url = `${ep.urlBase}?${params.toString()}`;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 15000);
@@ -96,19 +195,26 @@ async function fetchEndpoint(ep) {
     const res = await fetch(url, {
       method: "GET",
       signal: controller.signal,
-      headers: { Accept: "application/json" }
+      headers: { Accept: "application/json, text/plain, */*" }
     });
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status}`);
-    }
-    const json = await res.json();
-    const rawRows = extractRows(json, ep.id);
+    const rawText = await res.text();
+    const { parsed, xmlCode, xmlMessage, isXml } = parseOpenFiscalBody(rawText);
+    const meta = extractResultMeta(parsed, ep.id);
+    const resultCode = meta.resultCode || xmlCode || null;
+    const resultMessage = meta.resultMessage || xmlMessage || (isXml ? "XML response received" : null);
+    const rawRows = parsed ? extractRows(parsed, ep.id) : [];
     const rows = rawRows.map(summarizeRow).filter(Boolean).slice(0, 10);
+
     return {
       id: ep.id,
       label: ep.label,
-      status: rows.length > 0 ? "ok" : "empty",
+      status: rows.length > 0 ? "ok" : (resultCode && resultCode.startsWith("ERROR") ? "error" : "empty"),
       rowCount: rows.length,
+      httpStatus: res.status,
+      queriedYear: year || null,
+      resultCode,
+      resultMessage,
+      topKeys: meta.topKeys,
       sampleRows: rows
     };
   } catch (err) {
@@ -118,6 +224,11 @@ async function fetchEndpoint(ep) {
       label: ep.label,
       status: "error",
       rowCount: 0,
+      httpStatus: null,
+      queriedYear: year || null,
+      resultCode: null,
+      resultMessage: null,
+      topKeys: [],
       error: maskSecret(msg),
       sampleRows: []
     };
@@ -126,10 +237,26 @@ async function fetchEndpoint(ep) {
   }
 }
 
+async function fetchEndpointWithFallback(ep) {
+  let lastResult = null;
+  for (const year of YEAR_CANDIDATES) {
+    const r = await fetchEndpointOnce(ep, year);
+    lastResult = r;
+    if (r.status === "ok" && r.rowCount > 0) {
+      return r;
+    }
+    // Stop immediately on auth or invalid service errors (no point retrying years)
+    if (r.resultCode === "ERROR-290" || r.resultCode === "ERROR-310" || r.resultCode === "ERROR-300") {
+      return r;
+    }
+  }
+  return lastResult;
+}
+
 async function main() {
   const updatedAt = new Date().toISOString();
   const snapshot = {
-    source: "openapi.openfiscaldata.go.kr",
+    source: "openfiscaldata.go.kr",
     updatedAt,
     mode: "baseline",
     note: "",
@@ -147,15 +274,22 @@ async function main() {
       label: ep.label,
       status: "skipped",
       rowCount: 0,
+      httpStatus: null,
+      queriedYear: null,
+      resultCode: null,
+      resultMessage: null,
+      topKeys: [],
       sampleRows: []
     }));
     safeLog(`[fetch_openfiscal] mode=baseline (${snapshot.note})`);
   } else {
-    safeLog(`[fetch_openfiscal] Fetching ${ENDPOINTS.length} OpenFiscal endpoint(s)...`);
+    safeLog(`[fetch_openfiscal] Fetching ${ENDPOINTS.length} verified OpenFiscal endpoint(s)...`);
     const results = [];
     for (const ep of ENDPOINTS) {
-      const r = await fetchEndpoint(ep);
-      safeLog(`[fetch_openfiscal] ${ep.id} (${ep.label}): status=${r.status}, rows=${r.rowCount}${r.error ? `, err=${r.error}` : ""}`);
+      const r = await fetchEndpointWithFallback(ep);
+      safeLog(
+        `[fetch_openfiscal] ${ep.id} (${ep.label}): status=${r.status}, http=${r.httpStatus}, year=${r.queriedYear || "none"}, code=${r.resultCode || "-"}, rows=${r.rowCount}${r.error ? `, err=${r.error}` : ""}${r.resultMessage ? `, msg=${r.resultMessage}` : ""}`
+      );
       results.push(r);
     }
     snapshot.endpoints = results;
