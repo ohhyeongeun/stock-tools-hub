@@ -1,13 +1,13 @@
 # 주식·퀀트 통합 워크스페이스 (stock-tools-hub)
 
-`ohhyeongeun` 계정의 공개(Public) 저장소 중 아카라이브 주식 채널에 공유할 만한 **라이브 웹앱 9개**를 하나의 사이트 안에서 바로 실행하고, **Python·CLI·Lean 4 코드 및 외부 포크 12개**의 설치·실행 가이드를 함께 제공하는 통합 워크스페이스입니다.
+`ohhyeongeun` 계정의 공개(Public) 저장소 중 **라이브 웹앱 17개**(기존 독립 GitHub Pages 9개 + 허브 내장 `apps/<slug>/` 인터랙티브 웹앱 8개)를 하나의 사이트 안에서 바로 실행하고, 브라우저 CORS·로컬 Python 생태계 의존성 때문에 CLI 실행이 필요한 **외부 포크 4개**의 설치·실행 가이드를 함께 제공하는 통합 워크스페이스입니다.
 
 > **투자 유의사항:** 투자 권유·자문 아님, 교육·참고용 공개 도구 모음. 모든 계산 및 시뮬레이션 결과는 입력 가정에 기반하며 미래 수익을 보장하지 않습니다.
 
-## 통합 구성
+## 통합 구성 (총 21개)
 
 - **홈 (`#home`)**: 전체 21개 공개 도구 개요, 실시간 검색, 카테고리 필터, 최근 열어본 앱 기록
-- **내장 라이브 웹앱 (`#app/<slug>`, 9개)**: 새 탭 없이 현재 사이트의 전체 화면 `iframe` 프레임 안에서 즉시 실행 (`새로고침`, `전체화면`, `URL 복사`, `새 창에서 열기`, `GitHub` 상단 바 지원)
+- **내장 라이브 웹앱 — 기존 독립 GitHub Pages (9개)**:
   1. `stock-community-toolkit` — 물타기·세금·환율·손익비·인증 카드 툴킷
   2. `quantscholar` — 공개 데이터 증시 대시보드 & 금융 모형 엔진
   3. `open-life-wealth-os` — ETF 실부담비용·5/25 리밸런싱·런웨이 대시보드 (데모 데이터 전용)
@@ -17,22 +17,24 @@
   7. `ach-warning-desk` — 경쟁가설분석(ACH)·조기경보·베이지안 분석
   8. `horizon-cla-studio` — 2×2 시나리오·교차영향 몬테카를로 전략예측
   9. `devninja-services-dashboard` — 외부 공개 저장소(DevNinja) 메타데이터 큐레이션
-- **퀀트·코드·포크 가이드 (`#guide`, 12개)**: `calibration-trainer-oss`, `openquant-ai`, `quantfactor-ai`, `quant-portfolio-audit`, `ecos-fiscal-research`, `korea-fiscal-model`, `kfair`, `openckks-matrix-lab`, `FinanceDataReader`(Fork), `pykrx`(Fork), `yfinance`(Fork), `skfolio`(Fork)
+- **내장 라이브 웹앱 — 허브 호스팅 `apps/<slug>/` (8개, 신규)**:
+  10. `calibration-trainer-oss` — 예측·판단 교정 훈련기 (Murphy Brier 3분해·ECE/MCE·온도 스케일링·JSON/CSV)
+  11. `openquant-ai` — 6전략 백테스트(CSV/합성 데모)·위기 스트레스 테스트·한/영 금융 뉴스 감성 분석
+  12. `quantfactor-ai` — 10대 팩터 스타일(50개 시그널)·국면 프리셋·멀티팩터 스크리너
+  13. `quant-portfolio-audit` — 포트폴리오 검수·최적화(최소분산/ERC/최대샤프)·상관행렬·Markdown 리포트
+  14. `ecos-fiscal-research` — 한국은행 ECOS `r−g` 동학·`pb*` 매트릭스·AR(1) 몬테카를로 국가채무 팬차트
+  15. `korea-fiscal-model` — 재정준칙·국민연금 기금/PAYG·Aaron 조건·Lean 4 6대 정리 탐색기
+  16. `kfair` — 금융 AI 100점 정량 리스크 스코어링·1선/2선 캘리브레이션·5×6 매트릭스·크로스워크
+  17. `openckks-matrix-lab` — CKKS 원소별 vs 대각 SIMD 행렬곱 벤치마크·2차 활성화 근사 오차 시각화
+- **CLI·로컬 전용 외부 포크 가이드 (`#guide`, 4개)**:
+  - `FinanceDataReader`(Fork, MIT), `pykrx`(Fork, 원저작자 기준), `yfinance`(Fork, Apache-2.0): KRX/Yahoo Finance 등 외부 API가 브라우저 CORS 정책으로 차단되어 Python 로컬 환경 실행 필요
+  - `skfolio`(Fork, BSD-3-Clause): `scikit-learn`/`scipy` 등 로컬 Python 최적화 생태계 의존
 
-## 프레이밍 / 보안 헤더 확인
+## 보안·프레이밍 원칙
 
-- 9개 라이브 GitHub Pages 앱 모두 `HTTP/2 200` 응답이며 `X-Frame-Options` 및 HTTP `Content-Security-Policy` (`frame-ancestors`) 차단 헤더가 없음을 확인했습니다.
-- 브라우저 확장 프로그램이나 네트워크 환경에 의해 프레임 로드가 차단될 경우를 대비해 안내 카드와 `새 창에서 열기`/`다시 시도` 폴백 UI를 포함했습니다.
-
-## 공개 범위 원칙
-
-- **공개(`private: false`) 저장소만 수록**했습니다. 비공개 저장소, 개인 자산 잔고, 계좌 식별자 및 `life-wealth-os-private` 등 개인용 스크립트는 일체 포함하지 않았습니다.
-
-## GitHub Pages 활성화 (1단계)
-
-1. **Settings → Pages** 이동
-2. **Source:** `Deploy from a branch` · **Branch:** `main` / `/ (root)` → **Save**
-3. 배포 주소: `https://ohhyeongeun.github.io/stock-tools-hub/`
+- 엄격한 CSP(`default-src 'self'`, `script-src 'self'`, `frame-src 'self' https://ohhyeongeun.github.io`, `object-src 'none'`, `form-action 'none'`), `referrer: no-referrer`, `esc()` / `safeUrl()` XSS 방어 유지
+- 모든 신규 내장 웹앱(`apps/<slug>/`)은 외부 CDN·API 키·시크릿·개인정보 없이 100% 정적 로컬 JS/SVG로 실행
+- 공개(`private: false`) 저장소만 수록
 
 ## 라이선스
 
