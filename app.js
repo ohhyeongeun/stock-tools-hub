@@ -390,6 +390,14 @@ function esc(str) {
     .replaceAll("'", "&#39;");
 }
 
+function safeUrl(url) {
+  try {
+    const parsed = new URL(String(url || ""), location.href);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") return parsed.href;
+  } catch (_) {}
+  return "#";
+}
+
 function showToast(msg) {
   toastEl.textContent = msg;
   toastEl.hidden = false;
@@ -547,7 +555,7 @@ function renderHome() {
         </div>
         <div class="card-actions">
           ${primaryBtn}
-          <a class="secondary-btn" href="${esc(t.repoUrl)}" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a class="secondary-btn" href="${esc(safeUrl(t.repoUrl))}" target="_blank" rel="noopener noreferrer">GitHub</a>
         </div>
       </article>
     `;
@@ -592,7 +600,7 @@ function renderGuide() {
         <span class="meta-pill">${esc(t.language)}</span>
       </div>
       <div class="card-actions">
-        <a class="primary-btn" href="${esc(t.repoUrl)}" target="_blank" rel="noopener noreferrer">GitHub 저장소 열기</a>
+        <a class="primary-btn" href="${esc(safeUrl(t.repoUrl))}" target="_blank" rel="noopener noreferrer">GitHub 저장소 열기</a>
         <button class="secondary-btn" type="button" data-copy-cmd="${esc(t.repoUrl)}">URL 복사</button>
       </div>
     </article>
@@ -607,10 +615,12 @@ function loadEmbeddedApp(app) {
   appToolbar.hidden = false;
   defaultToolbar.hidden = true;
 
-  btnOpenExternal.href = app.liveUrl;
-  btnOpenGithub.href = app.repoUrl;
-  fallbackOpen.href = app.liveUrl;
-  fallbackGithub.href = app.repoUrl;
+  const liveHref = safeUrl(app.liveUrl);
+  const repoHref = safeUrl(app.repoUrl);
+  btnOpenExternal.href = liveHref;
+  btnOpenGithub.href = repoHref;
+  fallbackOpen.href = liveHref;
+  fallbackGithub.href = repoHref;
 
   frameFallback.hidden = true;
   frameLoading.hidden = false;
@@ -627,7 +637,7 @@ function loadEmbeddedApp(app) {
 
   if (appIframe.dataset.loadedSlug !== app.slug) {
     appIframe.dataset.loadedSlug = app.slug;
-    appIframe.src = app.liveUrl;
+    appIframe.src = liveHref;
   } else {
     frameLoading.hidden = true;
     clearTimeout(loadTimer);
