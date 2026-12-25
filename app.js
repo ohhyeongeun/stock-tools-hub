@@ -607,11 +607,35 @@ function updateStats() {
   document.getElementById("stat-curated").textContent = String(TOOLS.filter((t) => t.category === "외부 큐레이션").length);
 }
 
+/* Favorites (Pinned) */
+function getPinned() {
+  try {
+    const raw = JSON.parse(localStorage.getItem("stock-hub-pinned") || "[]");
+    return Array.isArray(raw) ? raw : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function togglePin(slug) {
+  const cur = getPinned();
+  const exists = cur.includes(slug);
+  const next = exists ? cur.filter((s) => s !== slug) : [slug, ...cur];
+  try {
+    localStorage.setItem("stock-hub-pinned", JSON.stringify(next));
+  } catch (_) {}
+  renderHome();
+  showToast(exists ? "즐겨찾기에서 해제했습니다." : "즐겨찾기에 고정했습니다.");
+}
+
 /* Home Render */
 function renderHome() {
   const q = state.homeQuery.trim().toLowerCase();
+  const pinned = getPinned();
   const items = TOOLS.filter((t) => {
-    const catOk = state.homeCategory === "전체" || t.category === state.homeCategory;
+    const catOk =
+      state.homeCategory === "전체" ||
+      (state.homeCategory === "즐겨찾기" ? pinned.includes(t.slug) : t.category === state.homeCategory);
     if (!catOk) return false;
     if (!q) return true;
     const hay = [t.name, t.slug, t.category, t.status, t.license, t.language, t.summary, t.tip, ...t.tags].join(" ").toLowerCase();
@@ -627,6 +651,7 @@ function renderHome() {
   homeEmpty.hidden = true;
   homeGrid.innerHTML = items.map((t) => {
     const isLive = t.type === "live";
+    const isPinned = pinned.includes(t.slug);
     const statusClass = isLive ? "status-live" : (t.status === "외부 포크" ? "status-pages" : "status-repo");
     const primaryBtn = isLive
       ? `<button class="primary-btn" type="button" data-open-app="${esc(t.slug)}">여기서 실행</button>`
@@ -638,7 +663,10 @@ function renderHome() {
             <span class="card-category">${esc(t.category)}</span>
             <h3 class="card-title">${esc(t.name)}</h3>
           </div>
-          <span class="status-badge ${statusClass}">${esc(t.status)}</span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button class="pin-btn ${isPinned ? "pinned" : ""}" type="button" data-pin-slug="${esc(t.slug)}" aria-label="즐겨찾기 고정" title="즐겨찾기 고정">${isPinned ? "★" : "☆"}</button>
+            <span class="status-badge ${statusClass}">${esc(t.status)}</span>
+          </div>
         </div>
         <p class="card-summary">${esc(t.summary)}</p>
         <p class="card-tip"><strong>활용:</strong> ${esc(t.tip)}</p>
@@ -908,6 +936,11 @@ clearRecentBtn.addEventListener("click", () => {
 });
 
 document.addEventListener("click", (e) => {
+  const pinBtn = e.target.closest("[data-pin-slug]");
+  if (pinBtn) {
+    togglePin(pinBtn.dataset.pinSlug);
+    return;
+  }
   const openAppBtn = e.target.closest("[data-open-app]");
   if (openAppBtn) {
     location.hash = `#app/${openAppBtn.dataset.openApp}`;
@@ -938,7 +971,93 @@ function switchAdjacentApp(delta) {
 if (btnPrevApp) btnPrevApp.addEventListener("click", () => switchAdjacentApp(-1));
 if (btnNextApp) btnNextApp.addEventListener("click", () => switchAdjacentApp(1));
 
+const cmdBackdrop = document.getElementById("cmd-backdrop");
+const cmdInput = document.getElementById("cmd-input");
+const cmdList = document.getElementById("cmd-list");
+const cmdClose = document.getElementById("cmd-close");
+const btnOpenCmd = document.getElementById("btn-open-cmd");
+let cmdIndex = 0;
+let cmdMatches = [];
+
+function renderCmdPalette() {
+  if (!cmdList || !cmdInput) return;
+  const q = cmdInput.value.trim().toLowerCase();
+  cmdMatches = TOOLS.filter((t) => {
+    if (!q) return true;
+    return [t.name, t.shortName || "", t.slug, t.category, t.summary, ...t.tags].join(" ").toLowerCase().includes(q);
+  });
+  cmdIndex = Math.min(cmdIndex, Math.max(0, cmdMatches.length - 1));
+  cmdList.innerHTML = cmdMatches.length
+    ? cmdMatches.map((t, i) => `
+        <button class="cmd-item ${i === cmdIndex ? "active" : ""}" type="button" data-cmd-idx="${i}" role="option" aria-selected="${i === cmdIndex}">
+          <span>
+            <span class="cmd-item-title">${esc(t.name)}</span>
+            <span class="cmd-item-sub">${esc(t.summary)}</span>
+          </span>
+          <span class="cmd-item-cat">${esc(t.type === "live" ? "내장 실행" : "가이드")} · ${esc(t.category)}</span>
+        </button>
+      `).join("")
+    : `<p style="padding:14px;text-align:center;color:var(--text-soft);font-size:0.85rem;">일치하는 도구가 없습니다.</p>`;
+}
+
+function openCmdPalette() {
+  if (!cmdBackdrop || !cmdInput) return;
+  cmdBackdrop.hidden = false;
+  cmdInput.value = "";
+  cmdIndex = 0;
+  renderCmdPalette();
+  cmdInput.focus();
+}
+
+function closeCmdPalette() {
+  if (cmdBackdrop) cmdBackdrop.hidden = true;
+}
+
+function launchCmdItem(t) {
+  if (!t) return;
+  closeCmdPalette();
+  location.hash = t.type === "live" ? `#app/${t.slug}` : "#guide";
+}
+
+if (btnOpenCmd) btnOpenCmd.addEventListener("click", openCmdPalette);
+if (cmdClose) cmdClose.addEventListener("click", closeCmdPalette);
+if (cmdBackdrop) {
+  cmdBackdrop.addEventListener("click", (e) => {
+    if (e.target === cmdBackdrop) closeCmdPalette();
+  });
+}
+if (cmdInput) {
+  cmdInput.addEventListener("input", () => { cmdIndex = 0; renderCmdPalette(); });
+  cmdInput.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (cmdMatches.length) { cmdIndex = (cmdIndex + 1) % cmdMatches.length; renderCmdPalette(); }
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      if (cmdMatches.length) { cmdIndex = (cmdIndex - 1 + cmdMatches.length) % cmdMatches.length; renderCmdPalette(); }
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      launchCmdItem(cmdMatches[cmdIndex]);
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      closeCmdPalette();
+    }
+  });
+}
+if (cmdList) {
+  cmdList.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-cmd-idx]");
+    if (btn) launchCmdItem(cmdMatches[Number(btn.dataset.cmdIdx)]);
+  });
+}
+
 document.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+    e.preventDefault();
+    if (cmdBackdrop && !cmdBackdrop.hidden) closeCmdPalette();
+    else openCmdPalette();
+    return;
+  }
   const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
   const isTyping = tag === "input" || tag === "textarea" || tag === "select";
   if (e.key === "/" && !isTyping && !viewHome.hidden) {
@@ -946,7 +1065,9 @@ document.addEventListener("keydown", (e) => {
     homeSearch.focus();
     homeSearch.select();
   } else if (e.key === "Escape") {
-    if (state.focusMode) {
+    if (cmdBackdrop && !cmdBackdrop.hidden) {
+      closeCmdPalette();
+    } else if (state.focusMode) {
       state.focusMode = false;
       appShell.classList.remove("focus-mode");
       btnFocusToggle.textContent = "전체화면";

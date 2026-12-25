@@ -1149,3 +1149,83 @@ a {
     display: none;
   }
 }
+
+/* Senior UX: Pinned Favorites & Command Palette (Ctrl+K) */
+.pin-btn {
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--text-soft);
+  border-radius: 7px;
+  width: 28px;
+  height: 28px;
+  font-size: 0.9rem;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+.pin-btn:hover { transform: scale(1.06); color: var(--text); }
+.pin-btn.pinned { color: #d97706; border-color: rgba(217, 119, 6, 0.45); background: rgba(245, 158, 11, 0.12); }
+
+.cmd-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(15, 23, 42, 0.52);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 10vh 16px 24px;
+}
+.cmd-backdrop[hidden] { display: none !important; }
+.cmd-modal {
+  width: min(620px, 100%);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3);
+  overflow: hidden;
+}
+.cmd-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.cmd-head input {
+  flex: 1;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.95rem;
+}
+.cmd-list {
+  max-height: 360px;
+  overflow-y: auto;
+  padding: 6px;
+}
+.cmd-item {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  padding: 9px 11px;
+  border-radius: 9px;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.cmd-item:hover, .cmd-item.active {
+  background: var(--surface-subtle);
+}
+.cmd-item-title { font-weight: 700; font-size: 0.88rem; display: block; }
+.cmd-item-sub { font-size: 0.77rem; color: var(--text-soft); display: block; }
+.cmd-item-cat { font-size: 0.72rem; font-weight: 700; color: var(--accent); white-space: nowrap; }

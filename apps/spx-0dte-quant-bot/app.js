@@ -666,11 +666,16 @@
   }
 
   /* ------------------------------------------------------------------
-   * 5. SVG Chart Helpers
+   * 5. Interactive SVG Chart Helpers (Crosshair + Floating Tooltip)
    * ------------------------------------------------------------------ */
-  function renderLineSvg(values, color, fillColor, yFmt, zeroLine) {
-    if (!values.length) return "<p class='muted'>데이터 없음</p>";
-    const W = 540, H = 200, padL = 56, padR = 14, padT = 14, padB = 26;
+  function mountInteractiveLineChart(container, values, opts) {
+    if (!container) return;
+    if (!values.length) {
+      container.innerHTML = "<p class='muted'>데이터 없음</p>";
+      return;
+    }
+    const { color, fillColor, yFmt, zeroLine, labelFn } = opts;
+    const W = 540, H = 205, padL = 58, padR = 14, padT = 14, padB = 26;
     const minV = Math.min(...values, zeroLine !== undefined ? zeroLine : Infinity);
     const maxV = Math.max(...values, zeroLine !== undefined ? zeroLine : -Infinity);
     const span = Math.max(1e-6, maxV - minV);
@@ -689,11 +694,63 @@
       grid += `<text x="${padL - 6}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="10" fill="var(--text-soft)">${yFmt(val)}</text>`;
     }
 
-    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="시계열 차트">
-      ${grid}
-      <polygon points="${areaPts}" fill="${fillColor}" />
-      <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2.2" />
-    </svg>`;
+    container.innerHTML = `
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="인터랙티브 시계열 차트">
+        ${grid}
+        <polygon points="${areaPts}" fill="${fillColor}" />
+        <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2.2" />
+        <line class="ch-line" x1="0" y1="${padT}" x2="0" y2="${H - padB}" stroke="var(--text-soft)" stroke-dasharray="3,2" stroke-width="1" style="display:none;" />
+        <circle class="ch-dot" cx="0" cy="0" r="4.2" fill="${color}" stroke="var(--surface)" stroke-width="2" style="display:none;" />
+      </svg>
+      <div class="chart-tooltip" hidden></div>
+    `;
+
+    const svg = container.querySelector("svg");
+    const chLine = svg.querySelector(".ch-line");
+    const chDot = svg.querySelector(".ch-dot");
+    const tip = container.querySelector(".chart-tooltip");
+
+    svg.addEventListener("pointermove", (ev) => {
+      const rect = svg.getBoundingClientRect();
+      if (!rect.width) return;
+      const relX = ((ev.clientX - rect.left) / rect.width) * W;
+      const frac = Math.min(1, Math.max(0, (relX - padL) / (W - padL - padR)));
+      const idx = Math.round(frac * (values.length - 1));
+      const xPos = sx(idx);
+      const yPos = sy(values[idx]);
+
+      chLine.setAttribute("x1", xPos.toFixed(1));
+      chLine.setAttribute("x2", xPos.toFixed(1));
+      chLine.style.display = "";
+      chDot.setAttribute("cx", xPos.toFixed(1));
+      chDot.setAttribute("cy", yPos.toFixed(1));
+      chDot.style.display = "";
+
+      tip.innerHTML = labelFn ? labelFn(idx, values[idx]) : `<strong>${yFmt(values[idx])}</strong>`;
+      tip.hidden = false;
+      const pxLeft = (xPos / W) * rect.width;
+      const pxTop = (yPos / H) * rect.height;
+      tip.style.left = `${Math.min(rect.width - 70, Math.max(70, pxLeft))}px`;
+      tip.style.top = `${Math.max(40, pxTop)}px`;
+    });
+
+    svg.addEventListener("pointerleave", () => {
+      chLine.style.display = "none";
+      chDot.style.display = "none";
+      tip.hidden = true;
+    });
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = $("lab-toast");
+    if (!el) return;
+    el.textContent = msg;
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      el.hidden = true;
+    }, 2200);
   }
 
   /* ------------------------------------------------------------------
@@ -754,20 +811,23 @@
       )
       .join("");
 
-    $("eq-chart").innerHTML = renderLineSvg(
-      res.equityCurve,
-      "var(--accent)",
-      "rgba(29,78,216,0.12)",
-      (v) => "$" + Math.round(v).toLocaleString(),
-      res.initialEquity
-    );
-    $("dd-chart").innerHTML = renderLineSvg(
-      res.ddCurve,
-      "var(--bad)",
-      "rgba(185,28,28,0.14)",
-      (v) => v.toFixed(1) + "%",
-      0
-    );
+    mountInteractiveLineChart($("eq-chart"), res.equityCurve, {
+      color: "var(--accent)",
+      fillColor: "rgba(29,78,216,0.12)",
+      yFmt: (v) => "$" + Math.round(v).toLocaleString(),
+      zeroLine: res.initialEquity,
+      labelFn: (idx, v) => {
+        const ret = ((v - res.initialEquity) / res.initialEquity) * 100;
+        return `<strong>Day ${idx}</strong><br/>자본 $${Math.round(v).toLocaleString()} (${ret >= 0 ? "+" : ""}${ret.toFixed(2)}%)`;
+      },
+    });
+    mountInteractiveLineChart($("dd-chart"), res.ddCurve, {
+      color: "var(--bad)",
+      fillColor: "rgba(185,28,28,0.14)",
+      yFmt: (v) => v.toFixed(1) + "%",
+      zeroLine: 0,
+      labelFn: (idx, v) => `<strong>Day ${idx}</strong><br/>낙폭 ${v.toFixed(2)}%`,
+    });
 
     // VIX regime breakdown
     const regMap = { "VIX<15": [], "VIX 15-22": [], "VIX>22": [] };
@@ -812,14 +872,58 @@
       ...Object.entries(exCounts).map(([k, v]) => `<span class="badge warn">${k}: ${v}</span>`),
     ].join("");
 
-    // Trade log (latest 25)
-    const recent = res.trades.slice(-25).reverse();
-    $("trade-log-table").innerHTML = `<table><thead><tr><th>Day</th><th>스테이지</th><th>전략</th><th>행사가 (K1/K2)</th><th>계약</th><th>진입 크레딧</th><th>청산 사유</th><th>순손익 ($)</th></tr></thead><tbody>${recent
-      .map(
-        (t) =>
-          `<tr><td class="mono">D+${t.day}</td><td><span class="badge">${t.stage}</span></td><td>${t.dir === "YES" ? "Bull Put" : "Bear Call"}</td><td class="mono">${t.k1}/${t.k2}</td><td class="mono">${t.contracts}</td><td class="mono">$${t.entryCredit.toFixed(2)}</td><td>${t.exitReason}</td><td class="mono ${t.pnl >= 0 ? "status-ok" : "status-bad"}">${t.pnl >= 0 ? "+" : ""}$${t.pnl.toFixed(2)}</td></tr>`
-      )
-      .join("")}</tbody></table>`;
+    renderTradeLog();
+  }
+
+  function renderTradeLog() {
+    if (!lastBacktest) return;
+    const stFilter = $("log-filter-stage") ? $("log-filter-stage").value : "ALL";
+    const exFilter = $("log-filter-exit") ? $("log-filter-exit").value : "ALL";
+    const outFilter = $("log-filter-outcome") ? $("log-filter-outcome").value : "ALL";
+    const sortBy = $("log-sort") ? $("log-sort").value : "recent";
+
+    let items = lastBacktest.trades.slice();
+    if (stFilter !== "ALL") items = items.filter((t) => t.stage === stFilter);
+    if (exFilter !== "ALL") items = items.filter((t) => t.exitReason === exFilter);
+    if (outFilter === "WIN") items = items.filter((t) => t.pnl > 0);
+    if (outFilter === "LOSS") items = items.filter((t) => t.pnl <= 0);
+
+    if (sortBy === "pnl_desc") items.sort((a, b) => b.pnl - a.pnl);
+    else if (sortBy === "pnl_asc") items.sort((a, b) => a.pnl - b.pnl);
+    else items.reverse();
+
+    if ($("log-match-count")) $("log-match-count").textContent = `${items.length}건`;
+    if ($("trade-detail-bar")) $("trade-detail-bar").hidden = true;
+
+    const shown = items.slice(0, 30);
+    $("trade-log-table").innerHTML = shown.length
+      ? `<table><thead><tr><th>Day</th><th>스테이지</th><th>전략</th><th>행사가 (K1/K2)</th><th>계약</th><th>진입 크레딧</th><th>청산 사유</th><th>순손익 ($)</th></tr></thead><tbody>${shown
+          .map(
+            (t, idx) =>
+              `<tr class="log-row" data-log-idx="${idx}"><td class="mono">D+${t.day}</td><td><span class="badge">${t.stage}</span></td><td>${t.dir === "YES" ? "Bull Put" : "Bear Call"}</td><td class="mono">${t.k1}/${t.k2}</td><td class="mono">${t.contracts}</td><td class="mono">$${t.entryCredit.toFixed(2)}</td><td>${t.exitReason}</td><td class="mono ${t.pnl >= 0 ? "status-ok" : "status-bad"}">${t.pnl >= 0 ? "+" : ""}$${t.pnl.toFixed(2)}</td></tr>`
+          )
+          .join("")}</tbody></table>`
+      : `<p class="muted" style="padding:12px;">필터 조건에 해당하는 체결 기록이 없습니다.</p>`;
+
+    $("trade-log-table").querySelectorAll(".log-row").forEach((tr) => {
+      tr.addEventListener("click", () => {
+        $("trade-log-table").querySelectorAll(".log-row").forEach((r) => r.classList.remove("selected"));
+        tr.classList.add("selected");
+        const t = shown[Number(tr.dataset.logIdx)];
+        const bar = $("trade-detail-bar");
+        if (!t || !bar) return;
+        bar.hidden = false;
+        bar.innerHTML = `
+          <span><strong>D+${t.day} 상세</strong></span>
+          <span>스테이지: <strong>${t.stage}</strong></span>
+          <span>행사가: <strong class="mono">${t.k1}/${t.k2} (W=${t.width})</strong></span>
+          <span>예측 V_stage: <strong class="mono">${(t.vStage * 100).toFixed(1)}%</strong></span>
+          <span>진입 VIX: <strong class="mono">${(t.vix * 100).toFixed(1)}</strong></span>
+          <span>진입/청산: <strong class="mono">$${t.entryCredit.toFixed(2)} → $${t.exitDebit.toFixed(2)}</strong></span>
+          <span class="${t.pnl >= 0 ? "status-ok" : "status-bad"}">순손익: <strong>${t.pnl >= 0 ? "+" : ""}$${t.pnl.toFixed(2)}</strong></span>
+        `;
+      });
+    });
   }
 
   function parseMinutesET(str) {
@@ -894,24 +998,40 @@
       <tr><td>식 (18) 15:50 EOD 핀 가드</td><td class="mono">K_short ± ${pinDist.toFixed(1)}pt</td><td>${preset.isCashSettled ? "핀 구역 시 청산" : "무조건 강제 청산"}</td></tr>
     </tbody></table>`;
 
-    // Payoff SVG
+    // Live OTM strike validation
+    const otmAlert = $("pricer-otm-alert");
+    const isOtmValid = dir === "YES" ? kShort < spot : kShort > spot;
+    if (otmAlert) {
+      otmAlert.hidden = isOtmValid;
+      if (!isOtmValid) {
+        $("pricer-otm-msg").textContent =
+          dir === "YES"
+            ? `Bull Put은 외가격(K_short < S_t=${spot})이어야 합니다. 현재 K_short=${kShort}는 내가격(ITM)입니다.`
+            : `Bear Call은 외가격(K_short > S_t=${spot})이어야 합니다. 현재 K_short=${kShort}는 내가격(ITM)입니다.`;
+      }
+    }
+
+    // Payoff SVG (interactive)
     const lo = Math.min(k1, spot) - width * 2.5;
     const hi = Math.max(k2, spot) + width * 2.5;
+    const spots = [];
     const pts = [];
     for (let i = 0; i <= 40; i++) {
       const s = lo + ((hi - lo) * i) / 40;
       const piY = Math.min(1, Math.max(0, (s - k1) / width));
       const pi = dir === "YES" ? piY : 1 - piY;
       const pnl = (cr - width * (1 - pi)) * preset.multiplier;
+      spots.push(s);
       pts.push(pnl);
     }
-    $("payoff-chart").innerHTML = renderLineSvg(
-      pts,
-      "var(--good)",
-      "rgba(21,128,61,0.12)",
-      (v) => (v >= 0 ? "+" : "") + "$" + Math.round(v),
-      0
-    );
+    mountInteractiveLineChart($("payoff-chart"), pts, {
+      color: "var(--good)",
+      fillColor: "rgba(21,128,61,0.12)",
+      yFmt: (v) => (v >= 0 ? "+" : "") + "$" + Math.round(v),
+      zeroLine: 0,
+      labelFn: (idx, v) =>
+        `<strong>만기 S_T = ${spots[idx].toFixed(1)}</strong><br/>1계약 손익: ${v >= 0 ? "+" : ""}$${Math.round(v)}`,
+    });
   }
 
   function renderTable2() {
@@ -1002,9 +1122,19 @@
       const x = padL + b * bw + 1;
       const y = H - padB - h;
       const fill = elapsed ? "var(--border)" : "var(--accent)";
-      return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${h.toFixed(1)}" fill="${fill}" rx="2" />`;
+      const sh = String(Math.floor(start / 60)).padStart(2, "0");
+      const sm = String(start % 60).padStart(2, "0");
+      const eh = String(Math.floor((start + 15) / 60)).padStart(2, "0");
+      const em = String((start + 15) % 60).padStart(2, "0");
+      return `<rect class="clock-bar" data-min="${start}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${h.toFixed(1)}" fill="${fill}" rx="2" style="cursor:pointer;"><title>${sh}:${sm}–${eh}:${em} ET · 분산 비중 ${(w * 100).toFixed(2)}% (클릭하여 이동)</title></rect>`;
     }).join("");
     $("clock-chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}">${barsSvg}<text x="${padL}" y="${H - 5}" font-size="10" fill="var(--text-soft)">09:30 ET</text><text x="${W / 2}" y="${H - 5}" text-anchor="middle" font-size="10" fill="var(--text-soft)">12:45 ET</text><text x="${W - padR}" y="${H - 5}" text-anchor="end" font-size="10" fill="var(--text-soft)">16:00 ET</text></svg>`;
+    $("clock-chart").querySelectorAll(".clock-bar").forEach((bar) => {
+      bar.addEventListener("click", () => {
+        $("clock-minute").value = bar.dataset.min;
+        renderClockAndCob();
+      });
+    });
 
     const mid = Number($("cob-mid").value) || 1.55;
     const minCr = Number($("cob-min").value) || 1.4;
@@ -1115,6 +1245,71 @@
     executeBacktest();
   });
   $("btn-export-csv").addEventListener("click", exportCsv);
+
+  if ($("btn-share-config")) {
+    $("btn-share-config").addEventListener("click", async () => {
+      const params = new URLSearchParams({
+        preset: activePreset,
+        days: $("bt-days").value,
+        equity: $("bt-equity").value,
+        slip: $("bt-slip").value,
+        seed: $("bt-seed").value,
+        tr: $("in-tr-edge").value,
+        bo: $("in-bo-edge").value,
+        cv: $("in-cv-edge").value,
+        k: $("in-kappa").value,
+      });
+      const shareUrl = `${location.origin}${location.pathname}?${params.toString()}`;
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        showToast("현재 백테스트 설정 URL을 복사했습니다.");
+      } catch (_) {
+        showToast("URL 복사에 실패했습니다.");
+      }
+    });
+  }
+
+  ["log-filter-stage", "log-filter-exit", "log-filter-outcome", "log-sort"].forEach((id) => {
+    if ($(id)) $(id).addEventListener("change", renderTradeLog);
+  });
+
+  if ($("btn-fix-otm")) {
+    $("btn-fix-otm").addEventListener("click", () => {
+      const preset = PRESETS[activePreset];
+      const spot = Number($("pr-spot").value) || preset.defaultSpot;
+      const dir = $("pr-dir").value;
+      const offset = Math.max(preset.strikeStep * 2, Math.round((spot * 0.008) / preset.strikeStep) * preset.strikeStep);
+      const nextK = dir === "YES" ? spot - offset : spot + offset;
+      $("pr-kshort").value = Math.round(nextK / preset.strikeStep) * preset.strikeStep;
+      renderPricer();
+      showToast("적정 OTM 행사가로 자동 조정했습니다.");
+    });
+  }
+
+  // Keyboard navigation for tablist (ArrowLeft / ArrowRight)
+  const tabBtns = Array.from(document.querySelectorAll(".tab-btn"));
+  tabBtns.forEach((btn, idx) => {
+    btn.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        const next = tabBtns[(idx + (e.key === "ArrowRight" ? 1 : -1) + tabBtns.length) % tabBtns.length];
+        next.focus();
+        next.click();
+      }
+    });
+  });
+
+  // Restore state from URL query parameters if present
+  const q = new URLSearchParams(location.search);
+  if (q.get("preset") && PRESETS[q.get("preset")]) activePreset = q.get("preset");
+  if (q.get("days")) $("bt-days").value = q.get("days");
+  if (q.get("equity")) $("bt-equity").value = q.get("equity");
+  if (q.get("slip")) { $("bt-slip").value = q.get("slip"); $("v-bt-slip").textContent = q.get("slip") + "%"; }
+  if (q.get("seed")) $("bt-seed").value = q.get("seed");
+  if (q.get("tr")) { $("in-tr-edge").value = q.get("tr"); $("v-tr-edge").textContent = Number(q.get("tr")).toFixed(3); }
+  if (q.get("bo")) { $("in-bo-edge").value = q.get("bo"); $("v-bo-edge").textContent = Number(q.get("bo")).toFixed(3); }
+  if (q.get("cv")) { $("in-cv-edge").value = q.get("cv"); $("v-cv-edge").textContent = Number(q.get("cv")).toFixed(3); }
+  if (q.get("k")) { $("in-kappa").value = q.get("k"); $("v-kappa").textContent = Number(q.get("k")).toFixed(2); }
 
   ["pr-dir", "pr-spot", "pr-kshort", "pr-width", "pr-cr", "pr-spread", "pr-fee", "pr-time", "pr-vol", "pr-nud", "pr-nuu", "pr-equity"].forEach((id) => {
     $(id).addEventListener("input", renderPricer);

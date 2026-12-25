@@ -79,6 +79,7 @@
             <a class="topbar-btn primary" id="btn-open-github" href="#" target="_blank" rel="noopener noreferrer">GitHub</a>
           </div>
           <div class="default-toolbar" id="default-toolbar">
+            <button class="topbar-btn" id="btn-open-cmd" type="button" title="빠른 도구 검색 (Ctrl+K)">⌘K 빠른 검색</button>
             <a class="topbar-btn" href="https://github.com/ohhyeongeun/stock-tools-hub" target="_blank" rel="noopener noreferrer">허브 저장소</a>
             <button class="topbar-btn" id="topbar-theme-toggle" type="button" aria-label="다크/라이트 테마 전환">다크</button>
           </div>
@@ -144,6 +145,7 @@
 
           <div class="filter-bar" id="home-filters" role="tablist" aria-label="카테고리 필터">
             <button class="chip active" type="button" data-category="전체" role="tab" aria-selected="true">전체</button>
+            <button class="chip" type="button" data-category="즐겨찾기" role="tab" aria-selected="false">★ 즐겨찾기</button>
             <button class="chip" type="button" data-category="대시보드·시황" role="tab" aria-selected="false">대시보드·시황</button>
             <button class="chip" type="button" data-category="계산기·툴킷" role="tab" aria-selected="false">계산기·툴킷</button>
             <button class="chip" type="button" data-category="퀀트·백테스트" role="tab" aria-selected="false">퀀트·백테스트</button>
@@ -231,6 +233,15 @@
     </div>
   </div>
 
+  <div class="cmd-backdrop" id="cmd-backdrop" hidden>
+    <div class="cmd-modal" role="dialog" aria-modal="true" aria-label="빠른 도구 검색 팔레트">
+      <div class="cmd-head">
+        <input id="cmd-input" type="search" placeholder="도구 이름, 기능, 태그 검색 후 Enter (↑/↓ 이동, Esc 닫기)" autocomplete="off" />
+        <button class="topbar-btn" id="cmd-close" type="button">Esc</button>
+      </div>
+      <div class="cmd-list" id="cmd-list" role="listbox"></div>
+    </div>
+  </div>
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
   <script>(function(){var add=function(src,cors){var s=document.createElement("script");s.src=src;s.async=!!cors;if(cors)s.crossOrigin="anonymous";document.body.appendChild(s);};add("app.js");add("ads.js");add("https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3962674534015999",true);})();</script>
 </body>
