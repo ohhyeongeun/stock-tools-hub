@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpenQuant AI Studio | 브라우저 퀀트 백테스트·스트레스·감성</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <meta name="referrer" content="no-referrer" />
+  <link rel="stylesheet" href="../lab.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="app-header">
+      <div>
+        <p class="eyebrow">openquant-ai · MIT License · Pure-NumPy Quant Toolkit</p>
+        <h1>OpenQuant AI Studio · 브라우저 퀀트 랩</h1>
+        <p class="subtitle">6종 퀀트 전략 백테스트(거래비용·슬리피지·낙폭 차단기 반영), 4대 위기 스트레스 테스트, 한/영 금융 뉴스 감성 분석을 브라우저에서 즉시 실행합니다.</p>
+      </div>
+      <div class="header-actions">
+        <span class="badge good">CSV / 멀티레짐 합성 데모</span>
+        <button id="theme-btn" type="button">다크</button>
+      </div>
+    </header>
+
+    <div class="disclaimer"><strong>안내:</strong> 교육·연구용 퀀트 시뮬레이터이며 투자 권유가 아닙니다. 기본 데이터는 멀티 국면(강세·횡보·위기)을 재현한 합성 ETF 시계열이며, CSV 업로드 시 브라우저 내에서만 연산합니다.</div>
+
+    <div class="tabs" role="tablist">
+      <button class="tab-btn active" type="button" data-tab="bt">백테스트 · 포트폴리오</button>
+      <button class="tab-btn" type="button" data-tab="stress">위기 스트레스 테스트</button>
+      <button class="tab-btn" type="button" data-tab="sentiment">한/영 금융 뉴스 감성 분석</button>
+    </div>
+
+    <section class="panel" id="tab-bt">
+      <div class="card">
+        <h2>백테스트 설정</h2>
+        <div class="form-row">
+          <label class="field">가격 CSV 업로드 (선택)
+            <input type="file" id="csv-file" accept=".csv" />
+          </label>
+          <label class="field">전략
+            <select id="strategy">
+              <option value="equal_weight">Equal Weight (균등비중)</option>
+              <option value="inverse_vol">Inverse Volatility (역변동성)</option>
+              <option value="risk_parity" selected>Risk Parity (리스크 패리티)</option>
+              <option value="momentum">Momentum (60일 모멘텀)</option>
+              <option value="mean_reversion">Mean Reversion (단기 평균회귀)</option>
+              <option value="regime_adaptive">Regime Adaptive (국면 적응형)</option>
+            </select>
+          </label>
+          <label class="field">리밸런싱 주기 (일)
+            <select id="rebal">
+              <option value="5">주간 (5일)</option>
+              <option value="10" selected>격주 (10일)</option>
+              <option value="21">월간 (21일)</option>
+            </select>
+          </label>
+          <label class="field">수수료 + 슬리피지 (bps): <span id="v-bps">8 bps</span>
+            <input type="range" id="in-bps" min="0" max="40" step="2" value="8" />
+          </label>
+        </div>
+        <div class="btn-group">
+          <button type="button" class="primary" id="btn-run-bt">백테스트 실행</button>
+          <button type="button" id="btn-reset-demo">합성 ETF 데모 복원</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="bt-kpis"></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>누적 자산곡선 (전략 vs 동일비중 벤치마크)</h2>
+          <div class="chart-box" id="eq-chart"></div>
+        </div>
+        <div class="card">
+          <h2>낙폭(Drawdown) 추이</h2>
+          <div class="chart-box" id="dd-chart"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>전략별 성과 비교 (현재 시장 데이터)</h2>
+        <div class="table-wrap" id="cmp-table"></div>
+      </div>
+    </section>
+
+    <section class="panel" id="tab-stress" hidden>
+      <div class="card">
+        <h2>위기 시나리오 스트레스 테스트 (현재 포트폴리오 비중 기준)</h2>
+        <p class="muted" style="margin-top:0;"><code>openquant.risk.run_stress_tests</code>의 4대 역사적·가상 위기 충격을 자산군별로 적용한 예상 손익입니다.</p>
+        <div class="table-wrap" id="stress-table"></div>
+      </div>
+    </section>
+
+    <section class="panel" id="tab-sentiment" hidden>
+      <div class="card">
+        <h2>한/영 금융 뉴스 감성 분석기 (<code>FinancialSentimentAnalyzer</code>)</h2>
+        <div class="form-row">
+          <label class="field">뉴스 헤드라인 / 코멘트 입력
+            <textarea id="sent-input">반도체 기업 사상 최대 호실적 달성하며 주가 급등, AI 수요 확대 전망</textarea>
+          </label>
+        </div>
+        <div class="btn-group">
+          <button type="button" class="primary" id="btn-sent">감성 점수 계산</button>
+          <button type="button" class="sm" data-sample="금리 인상 우려와 경기 침체 공포 확산으로 증시 급락">약세 예시</button>
+          <button type="button" class="sm" data-sample="Strong earnings beat and record guidance lift semiconductor rally">영문 강세 예시</button>
+        </div>
+        <div class="kpi-grid mt-12" id="sent-kpis"></div>
+        <div id="sent-tokens" class="muted"></div>
+      </div>
+    </section>
+
+    <footer class="app-footer">
+      <span>원본 저장소: <a href="https://github.com/ohhyeongeun/openquant-ai" target="_blank" rel="noopener noreferrer">ohhyeongeun/openquant-ai</a> (MIT License)</span>
+      <span>CLI: <code>openquant demo --csv data/sample_etf_prices.csv</code></span>
+    </footer>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

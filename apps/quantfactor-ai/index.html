@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuantFactor AI | 10대 팩터 스타일·멀티팩터 스크리너</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <meta name="referrer" content="no-referrer" />
+  <link rel="stylesheet" href="../lab.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="app-header">
+      <div>
+        <p class="eyebrow">quantfactor-ai · MIT License · Multi-Factor Portfolio Engine</p>
+        <h1>QuantFactor AI · 멀티팩터 스타일 탐색기 & 스크리너</h1>
+        <p class="subtitle">10대 팩터 스타일(50개 싱글 팩터 시그널), 거시 국면(회복·확장·둔화·수축)별 팩터 로테이션 프리셋, 멀티팩터 합성 점수 스크리너 및 CSV 내보내기.</p>
+      </div>
+      <div class="header-actions">
+        <span class="badge good">10 스타일 · 50 시그널</span>
+        <button id="theme-btn" type="button">다크</button>
+      </div>
+    </header>
+
+    <div class="disclaimer"><strong>안내:</strong> 교육·리서치용 멀티팩터 모형 시뮬레이터입니다. 내장 종목 테이블의 팩터 점수는 합성 데모 Z-스코어이며 실제 실시간 시장 데이터가 아닙니다.</div>
+
+    <div class="tabs" role="tablist">
+      <button class="tab-btn active" type="button" data-tab="screener">멀티팩터 가중치 & 스크리너</button>
+      <button class="tab-btn" type="button" data-tab="catalog">10대 팩터 · 50개 시그널 카탈로그</button>
+    </div>
+
+    <section class="panel" id="tab-screener">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+          <h2 style="margin:0;">국면 프리셋 & 10대 팩터 가중치</h2>
+          <div class="btn-group">
+            <button type="button" class="sm" data-regime="balanced">균형 (GARP)</button>
+            <button type="button" class="sm" data-regime="recovery">회복기 (가치·규모)</button>
+            <button type="button" class="sm" data-regime="expansion">확장기 (성장·모멘텀)</button>
+            <button type="button" class="sm" data-regime="contraction">수축기 (퀄리티·저변동·배당)</button>
+            <button type="button" class="sm primary" id="btn-export-csv">CSV 다운로드</button>
+          </div>
+        </div>
+        <div class="form-row" id="weight-sliders"></div>
+      </div>
+
+      <div class="kpi-grid" id="qf-kpis"></div>
+
+      <div class="card">
+        <h2>합성 멀티팩터 랭킹 (데모 유니버스 12종목, Z-스코어)</h2>
+        <div class="table-wrap" id="rank-table"></div>
+      </div>
+    </section>
+
+    <section class="panel" id="tab-catalog" hidden>
+      <div class="card">
+        <h2>10 Factor Styles & 50 Single-Factor Signals</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>팩터 스타일</th><th>싱글 팩터 시그널 (5종)</th><th>도메인 개선 기법</th></tr></thead>
+            <tbody id="catalog-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <footer class="app-footer">
+      <span>원본 저장소: <a href="https://github.com/ohhyeongeun/quantfactor-ai" target="_blank" rel="noopener noreferrer">ohhyeongeun/quantfactor-ai</a> (MIT License)</span>
+      <span>CLI: <code>quantfactor screen --factors value,quality,momentum,volatility,growth</code></span>
+    </footer>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
