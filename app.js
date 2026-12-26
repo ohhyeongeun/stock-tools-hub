@@ -30,6 +30,21 @@ const TOOLS = [
     tags: ["실시간", "KOSPI", "니케이", "DAX", "EWY", "환율", "TradingView", "글로벌시황"]
   },
   {
+    slug: "sql-screener",
+    name: "SQL 금융 스크리너 · 데이터 무결성 검증",
+    shortName: "SQL 스크리너",
+    category: "퀀트·백테스트",
+    type: "live",
+    status: "라이브",
+    liveUrl: "https://nasdaq100-lab.github.io/apps/sql-screener/",
+    repoUrl: "https://github.com/Nasdaq100-lab/nasdaq100-lab.github.io/tree/main/apps/sql-screener",
+    license: "MIT",
+    language: "HTML/JS",
+    summary: "eval 없는 브라우저 안전 SQL 엔진(SELECT/WHERE/ORDER BY/AVG)으로 한·미 멀티플과 내 CSV를 질의하고 결측·중복·극단치를 사전 감사합니다.",
+    tip: "Quadratic·Koyfin·TIKR 스타일의 스크리닝을 브라우저 로컬에서 안전하게 실행하고 정제 CSV/JSON으로 저장합니다.",
+    tags: ["SQL", "스크리너", "Quadratic", "Koyfin", "TIKR", "무결성", "CSV"]
+  },
+  {
     slug: "damodaran-dcf",
     name: "다모다란 DCF · WACC 밸류에이션",
     shortName: "다모다란 DCF",
@@ -622,6 +637,36 @@ const TOOLS = [
     tip: "BIS Data Portal(data.bis.org)의 정책금리·신용/GDP 갭·실질실효환율 데이터를 Python(gingado)이나 R(BIS)로 바로 불러와 거시 분석에 결합합니다.",
     cmd: "pip install gingado",
     tags: ["BIS", "국제결제은행", "gingado", "bistro", "거시경제", "Python", "R"]
+  },
+  {
+    slug: "quantconnect-lean",
+    name: "QuantConnect (LEAN 알고리즘 트레이딩 엔진)",
+    category: "외부 큐레이션",
+    type: "code",
+    status: "오픈소스",
+    liveUrl: "",
+    repoUrl: "https://github.com/QuantConnect/Lean",
+    license: "Apache-2.0",
+    language: "C# / Python",
+    summary: "기관급 이벤트 기반 백테스팅·실거래 알고리즘 트레이딩 오픈소스 엔진(LEAN CLI 지원).",
+    tip: "브라우저에서 프로토타이핑한 전략을 틱·분봉 대용량 과거 데이터와 엄격한 슬리피지 모델로 재검증할 때 사용합니다.",
+    cmd: "pip install lean && lean init",
+    tags: ["QuantConnect", "LEAN", "백테스팅", "알고리즘트레이딩", "Python", "C#"]
+  },
+  {
+    slug: "web-research-platforms",
+    name: "Quadratic · Koyfin · Godel Terminal · TIKR",
+    category: "외부 큐레이션",
+    type: "code",
+    status: "웹 플랫폼",
+    liveUrl: "",
+    repoUrl: "https://www.quadratichq.com/",
+    license: "Freemium / OSS",
+    language: "Web / SQL / Python",
+    summary: "브라우저 SQL·Python 시트(Quadratic), 기관급 대시보드(Koyfin), 블룸버그 CLI 웹 터미널(Godel), 글로벌 펀더멘털·컨센서스(TIKR).",
+    tip: "본 허브의 OPEN TERMINAL 및 SQL 금융 스크리너와 병행해 무료 티어 범위 내에서 글로벌 펀더멘털을 교차 확인하세요.",
+    cmd: "# 웹 브라우저 접속: quadratichq.com / app.koyfin.com / app.godelterminal.com / tikr.com",
+    tags: ["Quadratic", "Koyfin", "Godel", "TIKR", "블룸버그대체"]
   }
 ];
 
