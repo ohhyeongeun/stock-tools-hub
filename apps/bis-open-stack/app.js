@@ -1036,7 +1036,7 @@ print(df[["TIME_PERIOD", "OBS_VALUE"]].tail())`;
   // 8. TAB NAVIGATION, THEME, & EVENT WIRING
   // =========================================================================
   function switchTab(tabId) {
-    const valid = ['portal', 'gingado', 'bistro', 'multisector', 'parser', 'license'];
+    const valid = ['portal', 'imf', 'payments', 'pyxtrial', 'gingado', 'bistro', 'multisector', 'parser', 'license'];
     const target = valid.includes(tabId) ? tabId : 'portal';
     state.tab = target;
     document.querySelectorAll('#main-tabs .tab-btn').forEach((btn) => {
@@ -1181,10 +1181,14 @@ print(df[["TIME_PERIOD", "OBS_VALUE"]].tail())`;
       $(id).addEventListener('change', runMultisector);
     });
 
-    // Tab 5: Parser
+    // Tab 5: Parser (2MB safety cap)
     $('parser-file').addEventListener('change', (e) => {
       const f = e.target.files && e.target.files[0];
       if (!f) return;
+      if (f.size > 2 * 1024 * 1024) {
+        showToast('보안·성능 보호를 위해 최대 2MB 이하 CSV 파일만 허용됩니다.');
+        return;
+      }
       const reader = new FileReader();
       reader.onload = () => {
         $('parser-input').value = String(reader.result || '');
@@ -1228,6 +1232,16 @@ print(df[["TIME_PERIOD", "OBS_VALUE"]].tail())`;
       showToast('JSON 파일이 저장되었습니다.');
     });
   }
+
+  // Expose safe shared utilities for intl-finance.js (strict same-origin)
+  window.BISStack = {
+    escHtml,
+    parseCsvText,
+    renderLineSvg,
+    downloadFile,
+    showToast,
+    switchTab
+  };
 
   // =========================================================================
   // 9. INITIALIZE

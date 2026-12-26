@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BIS Open Research Stack Workbench | stock-tools-hub</title>
-  <meta name="description" content="국제결제은행(BIS) 오픈 리서치 스택(Data Portal SDMX v2, gingado, BISTRO, BIS_Multisector_Model, expersso/BIS)을 브라우저에서 직접 실행하고 라이선스 컴플라이언스를 검증하는 오픈소스 웹앱." />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://stats.bis.org; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <title>BIS · IMF · ECB · 국제결제 오픈 워크벤치 | stock-tools-hub</title>
+  <meta name="description" content="국제결제은행(BIS)·IMF·유럽중앙은행(ECB)·World Bank·ISO 20022 국제금융결제 오픈소스 스택을 브라우저에서 안전하게 실행하고 라이선스·보안을 검증하는 실무 웹 워크벤치." />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://stats.bis.org https://data-api.ecb.europa.eu https://api.worldbank.org; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';" />
   <meta name="referrer" content="no-referrer" />
   <link rel="stylesheet" href="../lab.css" />
   <link rel="stylesheet" href="styles.css" />
@@ -14,47 +14,83 @@
   <div class="container">
     <header class="app-header">
       <div>
-        <p class="eyebrow">BIS · Open Research Stack · Web Workbench (MIT + Apache-2.0 / CC0-1.0)</p>
-        <h1>BIS 오픈 리서치 스택 웹 워크벤치</h1>
+        <p class="eyebrow">BIS · IMF · ECB · World Bank · ISO 20022 · Open Finance Workbench</p>
+        <h1>BIS · IMF · 국제금융결제 오픈 리서치 워크벤치</h1>
         <p class="subtitle">
-          국제결제은행(BIS) 공개 통계 API(<code>stats.bis.org/api/v2</code>)와 오픈소스 리서치 스택
-          (<code>gingado</code> · <code>BISTRO</code> · <code>BIS_Multisector_Model</code> · <code>expersso/BIS</code>)의 핵심 워크플로우를 브라우저에서 즉시 실행합니다.
+          국제결제은행(BIS) 오픈스택(<code>gingado</code> · <code>BISTRO</code> · <code>Multisector</code> · <code>Pyxtrial</code> · <code>Nexus</code> · <code>pysdmx</code>),
+          <strong>ECB·World Bank 실시간 CORS API</strong>, <strong>IMF DSA·SDR 바스켓</strong>, <strong>ISO 20022·IBAN·BIC·LEI 실무 검증기</strong>를 100% 브라우저 로컬 보안 환경에서 실행합니다.
         </p>
       </div>
       <div class="header-actions">
         <span class="badge" id="api-mode-badge">BIS API 확인 중</span>
+        <span class="badge" id="ecb-live-badge">ECB 확인 중</span>
         <a class="btn sm" href="../terminal/">← OPEN TERMINAL</a>
         <button id="theme-btn" type="button">다크</button>
       </div>
     </header>
 
     <div class="disclaimer" role="note">
-      <strong>출처·비공식 번역·면책 고지 (BIS Statistics Terms of Permitted Use):</strong>
-      통계 데이터 출처: <strong>Bank for International Settlements (BIS)</strong>. 본 웹앱은 독립 오픈소스 프로젝트이며 BIS의 공식 서비스·제휴·보증이 아닙니다.
-      한국어 UI 및 설명은 <strong>BIS의 공식 번역이 아니며(Unofficial Translation)</strong>, 무료 교육·연구 참고용으로 제공됩니다. 투자 권유·자문이 아닙니다.
+      <strong>출처·비공식 번역·보안 고지 (BIS · IMF · ECB · World Bank Terms):</strong>
+      통계 출처: <strong>BIS · ECB · World Bank · IMF</strong>. 본 웹앱은 독립 오픈소스 프로젝트이며 어떠한 국제기구·중앙은행의 공식 서비스·제휴·보증이 아닙니다.
+      한국어 UI는 <strong>비공식 번역(Unofficial Translation)</strong>이며 무료 교육·실무 참고용입니다. 모든 XML·CSV·계좌식별자 검증은 외부 서버 전송 없이 브라우저 메모리에서만 처리됩니다.
     </div>
 
-    <nav class="tabs" id="main-tabs" role="tablist" aria-label="BIS 오픈 스택 모듈 탭">
-      <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="portal">1. BIS Data Portal</button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="gingado">2. gingado ML</button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="bistro">3. BISTRO 시나리오</button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="multisector">4. Multisector 모형</button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="parser">5. BIS CSV 파서 (R)</button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="license">6. 라이선스 검토</button>
+    <nav class="tabs" id="main-tabs" role="tablist" aria-label="국제금융 오픈스택 모듈 탭">
+      <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="portal">1. BIS·ECB·WB 라이브</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="imf">2. IMF DSA·SDR</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="payments">3. 국제결제·ISO 20022</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="pyxtrial">4. Pyxtrial 스테이블코인</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="gingado">5. gingado ML</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="bistro">6. BISTRO 시나리오</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="multisector">7. Multisector 모형</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="parser">8. SDMX·CSV 파서</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="license">9. 라이선스·보안 감사</button>
     </nav>
 
     <!-- =========================================================
-         TAB 1: BIS DATA PORTAL (LIVE SDMX v2 + FALLBACK)
+         TAB 1: BIS DATA PORTAL + LIVE ECB & WORLD BANK APIS
     ========================================================== -->
     <section class="panel" id="panel-portal" role="tabpanel">
       <div class="card">
         <div class="card-head-row">
           <div>
-            <h2>BIS Data Portal · SDMX REST API v2 라이브 탐색기</h2>
-            <p class="muted mb-0">API 키 없이 <code>https://stats.bis.org/api/v2/data/dataflow/BIS/</code> 공개 엔드포인트를 직접 조회합니다(오프라인·CORS 제한 시 참조 기준선으로 자동 전환).</p>
+            <h2>유럽중앙은행(ECB) 공식 환율 &amp; World Bank 대외건전성 (브라우저 직접 라이브 API)</h2>
+            <p class="muted mb-0">
+              <code>data-api.ecb.europa.eu</code> 및 <code>api.worldbank.org</code> 공식 API는 브라우저 CORS를 지원하여 서드파티 프록시 없이 직접 안전하게 수신합니다.
+            </p>
           </div>
           <div class="btn-group">
-            <button type="button" class="primary" id="btn-bis-fetch">BIS 실시간 조회</button>
+            <span class="badge" id="wb-live-badge">World Bank 확인 중</span>
+            <button type="button" class="sm" id="btn-ecb-refresh">ECB·WB 새로고침</button>
+          </div>
+        </div>
+        <div class="kpi-grid mt-12" id="ecb-fx-kpis"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>국가 (World Bank Live)</th>
+                <th class="num">경상수지 / GDP</th>
+                <th class="num">외환보유액 (USD)</th>
+                <th class="num">CPI 물가상승률</th>
+                <th>기준연도</th>
+              </tr>
+            </thead>
+            <tbody id="wb-ext-tbody">
+              <tr><td colspan="5" class="muted">World Bank 공식 통계 불러오는 중...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head-row">
+          <div>
+            <h2>BIS Data Portal · SDMX REST API v2 탐색기</h2>
+            <p class="muted mb-0"><code>https://stats.bis.org/api/v2/data/dataflow/BIS/</code> 조회 (BIS 서버가 브라우저 CORS 미허용 시 내장 BIS 기준선으로 자동 전환).</p>
+          </div>
+          <div class="btn-group">
+            <button type="button" class="primary" id="btn-bis-fetch">BIS 조회</button>
             <button type="button" id="btn-bis-csv">CSV 저장</button>
             <button type="button" id="btn-bis-json">JSON 저장</button>
           </div>
@@ -134,7 +170,238 @@
     </section>
 
     <!-- =========================================================
-         TAB 2: GINGADO ML WORKBENCH (Apache-2.0)
+         TAB 2: IMF DSA (DEBT SUSTAINABILITY) & LIVE SDR BASKET
+    ========================================================== -->
+    <section class="panel" id="panel-imf" role="tabpanel" hidden>
+      <div class="card">
+        <div class="card-head-row">
+          <div>
+            <h2>IMF 특별인출권(SDR) 바스켓 실시간 가치평가</h2>
+            <p class="muted mb-0">
+              IMF 공식 SDR 바스켓 통화량(2022–2027 기준: USD 0.57813 · EUR 0.37379 · CNY 1.0993 · JPY 13.452 · GBP 0.08087)과 ECB 실시간 환율을 결합해 1 SDR의 달러·원화 가치를 즉시 산출합니다.
+            </p>
+          </div>
+          <label class="field" style="min-width:150px;">
+            환산 수량 (SDR)
+            <input type="number" id="in-sdr-amt" value="1000" min="1" step="100" />
+          </label>
+        </div>
+
+        <div class="kpi-grid mt-12" id="imf-sdr-kpis"></div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>SDR 바스켓 통화</th>
+                <th class="num">IMF 고정 통화량</th>
+                <th class="num">USD 환산 가치</th>
+                <th class="num">실시간 비중 (%)</th>
+              </tr>
+            </thead>
+            <tbody id="imf-sdr-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head-row">
+          <div>
+            <h2>IMF MAC 부채지속가능성 분석 (DSA) &amp; 총자금조달소요(GFN) 시뮬레이터</h2>
+            <p class="muted mb-0">
+              IMF 표준 동학 방정식 <code>dₜ = ((1+r)/(1+g))·dₜ₋₁ − pb + Δe·α_fx·dₜ₋₁</code>으로 금리(+150bp)·환율 절하 복합충격 및 차환부담(GFN/GDP) 경보 구간을 분석합니다.
+            </p>
+          </div>
+        </div>
+
+        <div class="chip-bar mt-12" id="imf-dsa-presets">
+          <span class="chip-label">국가 프리셋:</span>
+          <button type="button" class="chip-toggle active" data-preset="kr">한국형 (외화부채 낮음)</button>
+          <button type="button" class="chip-toggle" data-preset="us">기축통화 고부채형 (US)</button>
+          <button type="button" class="chip-toggle" data-preset="em">신흥국 외화부채 취약형 (EM)</button>
+        </div>
+
+        <div class="form-row mt-12">
+          <label class="field">초기 정부부채/GDP (d₀): <span id="v-dsa-d0">54.0%</span>
+            <input type="range" id="in-dsa-d0" min="20" max="160" step="1" value="54" />
+          </label>
+          <label class="field">실효 명목금리 (r): <span id="v-dsa-r">3.4%</span>
+            <input type="range" id="in-dsa-r" min="0.5" max="12.0" step="0.1" value="3.4" />
+          </label>
+          <label class="field">명목 GDP 성장률 (g): <span id="v-dsa-g">3.6%</span>
+            <input type="range" id="in-dsa-g" min="-2.0" max="10.0" step="0.1" value="3.6" />
+          </label>
+          <label class="field">기초재정수지/GDP (pb): <span id="v-dsa-pb">-1.2%</span>
+            <input type="range" id="in-dsa-pb" min="-8.0" max="5.0" step="0.1" value="-1.2" />
+          </label>
+        </div>
+        <div class="form-row">
+          <label class="field">외화표시 부채 비중 (α_fx): <span id="v-dsa-fxshare">5%</span>
+            <input type="range" id="in-dsa-fxshare" min="0" max="80" step="5" value="5" />
+          </label>
+          <label class="field">1차년도 환율 절하 충격 (Δe): <span id="v-dsa-fxdep">+10%</span>
+            <input type="range" id="in-dsa-fxdep" min="0" max="50" step="5" value="10" />
+          </label>
+          <label class="field">연간 만기도래 차환율: <span id="v-dsa-roll">12%</span>
+            <input type="range" id="in-dsa-roll" min="5" max="35" step="1" value="12" />
+          </label>
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="imf-dsa-kpis"></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>10년 부채/GDP · 복합충격 · GFN 경로</h2>
+          <div class="legend-row mb-8">
+            <span class="leg-item"><i class="sw sw-0"></i>기준선 부채/GDP</span>
+            <span class="leg-item"><i class="sw sw-3"></i>금리+환율 복합충격</span>
+            <span class="leg-item"><i class="sw sw-2"></i>총자금조달소요 (GFN/GDP)</span>
+          </div>
+          <div class="chart-box" id="imf-dsa-chart"></div>
+        </div>
+        <div class="card">
+          <h2>IMF 공식 API (DataMapper / SDMX 3.0) 로컬 수집 코드</h2>
+          <p class="muted mt-0">보안 원칙상 서드파티 공용 CORS 프록시는 사용하지 않으며, IMF 데이터 대량 수집은 아래 Python/R 로컬 스크립트를 권장합니다.</p>
+          <pre class="code-box" id="imf-code-box"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         TAB 3: INTERNATIONAL PAYMENTS (ISO 20022, IBAN/BIC/LEI, NEXUS)
+    ========================================================== -->
+    <section class="panel" id="panel-payments" role="tabpanel" hidden>
+      <div class="card">
+        <div class="card-head-row">
+          <div>
+            <h2>ISO 20022 (<code>pacs.008</code> / <code>camt.053</code>) 보안 로컬 전문 검증기</h2>
+            <p class="muted mb-0">
+              SWIFT CBPR+ · SEPA · BIS Project Nexus 표준 XML 전문의 건수(<code>NbOfTxs</code>), 제어합계(<code>CtrlSum</code>), ISO 4217 통화, 내장 IBAN/BIC 체크섬, FATF Travel Rule(Project Mandala)을 <strong>외부 전송 없이 브라우저 메모리에서 안전하게</strong> 검증합니다.
+            </p>
+          </div>
+          <div class="btn-group">
+            <button type="button" class="primary" id="btn-iso-validate">전문 검증 실행</button>
+            <button type="button" id="btn-iso-sample">정상 pacs.008 샘플</button>
+            <button type="button" id="btn-iso-bad-sample">오류 탐지 테스트</button>
+          </div>
+        </div>
+
+        <div class="grid-2 mt-12">
+          <label class="field">
+            ISO 20022 XML 입력 (최대 512KB · DOCTYPE/XXE 자동 차단)
+            <textarea id="iso-xml-input" style="min-height:240px;"></textarea>
+          </label>
+          <div id="iso-validation-out"></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>국제 금융 식별자 실시간 체크섬 검증기 (ISO 13616 · 9362 · 17442)</h2>
+          <div class="form-row">
+            <label class="field">
+              IBAN (ISO 13616 · Mod-97-10)
+              <input type="text" id="in-val-iban" class="mono" value="DE89 3704 0044 0532 0130 00" />
+            </label>
+          </div>
+          <p class="muted mb-8" id="out-val-iban"></p>
+
+          <div class="form-row">
+            <label class="field">
+              SWIFT / BIC (ISO 9362 · 8/11자리)
+              <input type="text" id="in-val-bic" class="mono" value="KOEXKRSEXXX" />
+            </label>
+          </div>
+          <p class="muted mb-8" id="out-val-bic"></p>
+
+          <div class="form-row">
+            <label class="field">
+              LEI 법인식별기호 (ISO 17442 · 20자리 Mod-97)
+              <input type="text" id="in-val-lei" class="mono" value="5493006MHB84DD0ZWV18" />
+            </label>
+          </div>
+          <p class="muted mb-0" id="out-val-lei"></p>
+        </div>
+
+        <div class="card">
+          <h2>BIS Project Nexus · 국가간 즉시결제(IPS) 비용·속도 시뮬레이터</h2>
+          <p class="muted mt-0">기존 환거래은행(Correspondent Banking) 대비 BIS Project Nexus / Mojaloop·Interledger 기반 즉시결제 연동의 G20 2027 목표(비용 ≤1%, 정산 ≤60분) 달성도를 비교합니다.</p>
+          <div class="form-row">
+            <label class="field">
+              송금 회랑 (Corridor)
+              <select id="in-nexus-corridor">
+                <option value="KR-SG" selected>한국 ↔ 싱가포르 (PayNow)</option>
+                <option value="KR-EU">한국 ↔ 유로존 (SEPA Inst)</option>
+                <option value="KR-TH">한국 ↔ 태국 (PromptPay)</option>
+                <option value="US-IN">미국 ↔ 인도 (UPI)</option>
+              </select>
+            </label>
+            <label class="field">
+              송금액 (USD)
+              <input type="number" id="in-nexus-amt" value="5000" min="100" step="500" />
+            </label>
+          </div>
+          <div class="kpi-grid mt-8" id="nexus-kpis"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         TAB 4: BIS PROJECT PYXTRIAL (STABLECOIN SUPERVISION)
+    ========================================================== -->
+    <section class="panel" id="panel-pyxtrial" role="tabpanel" hidden>
+      <div class="card">
+        <div class="card-head-row">
+          <div>
+            <h2>BIS Project Pyxtrial · 스테이블코인 준비자산·HQLA·뱅크런 감독 모니터</h2>
+            <p class="muted mb-0">
+              BIS Innovation Hub 런던센터·영란은행의 <strong>Project Pyxtrial</strong> 감독 개념(발행량 대비 준비자산 1:1 상시 검증 + 바젤III HQLA 유동성 + 대량환매 투매 스트레스 테스트)을 시뮬레이션합니다.
+            </p>
+          </div>
+        </div>
+
+        <div class="chip-bar mt-12" id="pyx-presets">
+          <span class="chip-label">준비자산 프리셋:</span>
+          <button type="button" class="chip-toggle active" data-preset="usdc">단기국채·현금 중심 (고유동성)</button>
+          <button type="button" class="chip-toggle" data-preset="mixed">혼합형 (회사채·위험자산 포함)</button>
+          <button type="button" class="chip-toggle" data-preset="fragile">취약형 (비유동성·디페그 위험)</button>
+        </div>
+
+        <div class="form-row mt-12">
+          <label class="field">유통 발행량 (부채): <span id="v-pyx-supply">$100B</span>
+            <input type="range" id="in-pyx-supply" min="10" max="200" step="5" value="100" />
+          </label>
+          <label class="field">단기 국채 (T-Bills, HQLA 100%): <span id="v-pyx-tbill">$78B</span>
+            <input type="range" id="in-pyx-tbill" min="0" max="150" step="1" value="78" />
+          </label>
+          <label class="field">은행 현금예치 (HQLA 100%): <span id="v-pyx-cash">$12B</span>
+            <input type="range" id="in-pyx-cash" min="0" max="80" step="1" value="12" />
+          </label>
+        </div>
+        <div class="form-row">
+          <label class="field">익일물 국채레포 (HQLA 98%): <span id="v-pyx-repo">$11B</span>
+            <input type="range" id="in-pyx-repo" min="0" max="80" step="1" value="11" />
+          </label>
+          <label class="field">회사채·CP (HQLA 50%): <span id="v-pyx-corp">$0B</span>
+            <input type="range" id="in-pyx-corp" min="0" max="80" step="1" value="0" />
+          </label>
+          <label class="field">대출·크립토 등 기타 (HQLA 0%): <span id="v-pyx-risky">$0B</span>
+            <input type="range" id="in-pyx-risky" min="0" max="80" step="1" value="0" />
+          </label>
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="pyx-kpis"></div>
+
+      <div class="card">
+        <h2>대량 환매(Bank Run 10%~80%) 시 투매 헤어컷 후 잔여 커버리지 (%)</h2>
+        <div class="chart-box" id="pyx-chart"></div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         TAB 5: GINGADO ML WORKBENCH (Apache-2.0)
     ========================================================== -->
     <section class="panel" id="panel-gingado" role="tabpanel" hidden>
       <div class="card">
@@ -217,7 +484,7 @@
     </section>
 
     <!-- =========================================================
-         TAB 3: BISTRO MACRO SCENARIO FORECASTER (Apache-2.0)
+         TAB 6: BISTRO MACRO SCENARIO FORECASTER (Apache-2.0)
     ========================================================== -->
     <section class="panel" id="panel-bistro" role="tabpanel" hidden>
       <div class="card">
@@ -225,7 +492,7 @@
           <div>
             <h2>BISTRO 스타일 거시 시계열 조건부 시나리오 예측</h2>
             <p class="muted mb-0">
-              <code>bis-med-it/bistro</code> (Apache-2.0)의 핵심 워크플로우(무조건부 기준 예측 vs 외생 변수 경로를 고정하는 조건부 시나리오 분석)를 브라우저 ARX/VARX 프록시 엔진으로 즉시 체험합니다.
+              <code>bis-med-it/bistro</code> (Apache-2.0)의 핵심 워크플로우(무조건부 기준 예측 vs 외생 변수 경로 고정 조건부 시나리오 분석)를 브라우저 ARX/VARX 프록시 엔진으로 즉시 체험합니다.
             </p>
           </div>
           <a class="btn sm" href="https://github.com/bis-med-it/bistro" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
@@ -305,7 +572,7 @@
     </section>
 
     <!-- =========================================================
-         TAB 4: BIS MULTISECTOR MODEL (Apache-2.0)
+         TAB 7: BIS MULTISECTOR MODEL (Apache-2.0)
     ========================================================== -->
     <section class="panel" id="panel-multisector" role="tabpanel" hidden>
       <div class="card">
@@ -385,22 +652,22 @@
     </section>
 
     <!-- =========================================================
-         TAB 5: BIS CSV / SDMX PARSER (expersso/BIS · CC0-1.0)
+         TAB 8: SDMX / CSV PARSER + pysdmx / sdmx-rest4js / marco-BIS
     ========================================================== -->
     <section class="panel" id="panel-parser" role="tabpanel" hidden>
       <div class="card">
         <div class="card-head-row">
           <div>
-            <h2>BIS 통계 CSV 자동 파서 &amp; R / Python 코드 생성기</h2>
+            <h2>BIS 통계 CSV 자동 파서 &amp; <code>pysdmx</code> · <code>sdmx-rest4js</code> · <code>marco-BIS</code> 빌더</h2>
             <p class="muted mb-0">
-              <code>expersso/BIS</code> (현 <code>stefanangrick/BIS</code>, CC0-1.0 Public Domain)의 워크플로우를 브라우저로 옮겨 BIS SDMX-CSV를 업로드·파싱·필터링·정제 내보내기 합니다.
+              <code>expersso/BIS</code> (CC0-1.0) 및 BIS Open Tech SDMX 생태계(<code>pysdmx</code> · <code>sdmx-rest4js</code> · <code>marco-BIS</code>)용 정제 파서와 실행 코드를 제공합니다.
             </p>
           </div>
-          <a class="btn sm" href="https://github.com/expersso/BIS" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+          <a class="btn sm" href="https://github.com/bis-med-it" target="_blank" rel="noopener noreferrer">bis-med-it ↗</a>
         </div>
 
         <div class="btn-group mt-12">
-          <label class="btn" for="parser-file">CSV 파일 열기</label>
+          <label class="btn" for="parser-file">CSV 파일 열기 (≤2MB)</label>
           <input type="file" id="parser-file" accept=".csv,text/csv" hidden />
           <button type="button" class="primary" id="btn-parser-load-live">현재 Portal 데이터 불러오기</button>
           <button type="button" id="btn-parser-sample">BIS SDMX-CSV 샘플 로드</button>
@@ -437,45 +704,47 @@
         </div>
 
         <div class="card">
-          <h2>재현용 스크립트 (R <code>BIS</code> · Python · cURL)</h2>
+          <h2>재현용 스크립트 (R <code>BIS</code> · Python · BIS Open Tech SDK)</h2>
           <h3>R (<code>stefanangrick/BIS</code> · CC0-1.0)</h3>
           <pre class="code-box" id="parser-r-code"></pre>
           <h3 class="mt-12">Python (<code>pandas</code> + BIS SDMX v2)</h3>
           <pre class="code-box" id="parser-py-code"></pre>
+          <h3 class="mt-12">BIS Open Tech (<code>pysdmx</code> · <code>sdmx-rest4js</code> · <code>marco-BIS</code>)</h3>
+          <pre class="code-box" id="bis-dev-snippets"></pre>
         </div>
       </div>
     </section>
 
     <!-- =========================================================
-         TAB 6: LICENSE & COMPLIANCE REVIEW
+         TAB 9: LICENSE & SECURITY HARDENING AUDIT
     ========================================================== -->
     <section class="panel" id="panel-license" role="tabpanel" hidden>
       <div class="card">
-        <h2>BIS 오픈 리서치 스택 라이선스·법적 컴플라이언스 검토 결과</h2>
+        <h2>국제금융 오픈스택 라이선스·보안 컴플라이언스 전수 감사</h2>
         <p class="muted">
-          <code>stock-tools-hub</code> (MIT License)에 BIS 오픈스택을 웹앱으로 통합·배포하기 전에 5개 구성요소 및 데이터 약관의 양립성과 의무사항을 전수 검토한 결과입니다.
+          BIS·IMF·ECB·World Bank·ISO 20022·Mojaloop/Interledger 등 국제기구 및 금융결제 표준 스택을 정적 웹앱으로 통합할 때의 라이선스 양립성과 보안 방어 설계입니다.
         </p>
 
         <div class="kpi-grid mt-12">
           <div class="kpi">
             <span class="kpi-label">전체 라이선스 호환성</span>
-            <strong class="kpi-val" style="color:var(--good)">양립 가능 (PASS)</strong>
-            <span class="kpi-sub">MIT + Apache-2.0 + CC0-1.0 + BIS Terms</span>
+            <strong class="kpi-val" style="color:var(--good)">PASS (전수 호환)</strong>
+            <span class="kpi-sub">MIT + Apache-2.0 + CC0 + CC-BY-4.0</span>
           </div>
           <div class="kpi">
-            <span class="kpi-label">외부 유료·제3자 원자료</span>
+            <span class="kpi-label">서드파티 CORS 프록시</span>
+            <strong class="kpi-val" style="color:var(--good)">0 (완전 배제)</strong>
+            <span class="kpi-sub">공식 기관 도메인 3곳만 CSP 허용</span>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">XML / CSV 입력 보안</span>
+            <strong class="kpi-val">XXE·크기 차단</strong>
+            <span class="kpi-sub">DOCTYPE 거부 · 512KB/2MB 상한</span>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">외부 유료 원자료</span>
             <strong class="kpi-val">재배포 없음</strong>
-            <span class="kpi-sub">OECD/BEA/ADB 테이블 미포함</span>
-          </div>
-          <div class="kpi">
-            <span class="kpi-label">API 키 / 백엔드 필요</span>
-            <strong class="kpi-val">0 (무인증 공개)</strong>
-            <span class="kpi-sub">stats.bis.org/api/v2 직접 호출</span>
-          </div>
-          <div class="kpi">
-            <span class="kpi-label">상업적 추가 과금</span>
-            <strong class="kpi-val">없음 (무료 공개)</strong>
-            <span class="kpi-sub">BIS 통계 이용약관 충족</span>
+            <span class="kpi-sub">OECD/BEA/ADB·SWIFT 유료 스키마 미포함</span>
           </div>
         </div>
 
@@ -483,48 +752,54 @@
           <table>
             <thead>
               <tr>
-                <th>구성요소</th>
+                <th>기관 / 구성요소</th>
                 <th>라이선스 / 약관</th>
-                <th>핵심 의무사항</th>
+                <th>핵심 의무·제한 사항</th>
                 <th>본 웹앱의 준수 방식</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td><strong>BIS Data Portal &amp; SDMX v2 API</strong><br /><span class="muted">data.bis.org / stats.bis.org</span></td>
-                <td><span class="badge">BIS Statistics Terms of Permitted Use</span></td>
-                <td class="wrap">① 출처(BIS) 명시 ② 번역 시 비공식 번역 고지 ③ BIS 공식 보증 오인 금지 ④ 이용자 추가 과금 금지 ⑤ As-Is 면책</td>
-                <td class="wrap">상단·하단·CSV/JSON 내보내기·ModelCard에 BIS 출처 및 비공식 한국어 번역·비제휴 고지 고정, 완전 무료 공개</td>
+                <td><strong>BIS Data Portal &amp; SDMX v2</strong><br /><span class="muted">data.bis.org / stats.bis.org</span></td>
+                <td><span class="badge">BIS Terms of Permitted Use</span></td>
+                <td class="wrap">출처(BIS) 명시, 비공식 번역 고지, 보증 오인 금지, 추가 과금 금지, As-Is 면책</td>
+                <td class="wrap">상·하단 및 CSV/JSON/ModelCard 내보내기에 BIS 출처·비공식 번역 고지 고정, 완전 무료 공개</td>
               </tr>
               <tr>
-                <td><strong>bis-med-it/gingado</strong></td>
-                <td><span class="badge good">Apache-2.0</span></td>
-                <td class="wrap">코드 재배포 시 라이선스·저작권 고지 유지, BIS 상표·보증 오인 금지</td>
-                <td class="wrap">브라우저 클린룸 JS 구현(원본 Python 코드 미복사) + 원저장소 출처·Apache-2.0 링크 및 공식 Python 실행 코드 안내</td>
-              </tr>
-              <tr>
-                <td><strong>bis-med-it/bistro</strong></td>
-                <td><span class="badge good">Apache-2.0</span></td>
-                <td class="wrap">Apache-2.0 준수, BIS 상표·보증 오인 금지</td>
-                <td class="wrap">브라우저 경량 ARX/VARX 프록시임을 명시하고 공식 BISTRO 트랜스포머 실행용 Python 3.11 코드 제공</td>
-              </tr>
-              <tr>
-                <td><strong>bis-med-it/BIS_Multisector_Model</strong></td>
+                <td><strong>BIS GitHub (<code>bis-med-it</code>)</strong><br /><span class="muted">gingado, bistro, Multisector, pysdmx, sdmx-rest4js, marco-BIS</span></td>
                 <td><span class="badge good">Apache-2.0</span><br /><span class="badge warn">외부데이터 별도약관</span></td>
-                <td class="wrap">코드는 Apache-2.0이나, 저장소가 참조하는 OECD·ADB·BEA·BLS 외부 데이터는 각 기관 약관 적용</td>
-                <td class="wrap">외부 기관 원자료(OECD/BEA/ADB/BLS)를 일절 재배포하지 않고 정형화(stylized) 5부문 계수로 레온티에프·테일러 엔진 구현</td>
+                <td class="wrap">Apache-2.0 고지 유지, BIS 상표 오인 금지, OECD/BEA/ADB 외부 원자료 별도 약관 준수</td>
+                <td class="wrap">클린룸 JS 구현 + 원저장소 링크 표기, 외부 기관 원자료 일절 미포함(정형화 계수 사용)</td>
+              </tr>
+              <tr>
+                <td><strong>ECB Data Portal API</strong><br /><span class="muted">data-api.ecb.europa.eu</span></td>
+                <td><span class="badge good">ECB Open Data (무료·CORS)</span></td>
+                <td class="wrap">ECB 출처 명시, 공식 보증 오인 금지</td>
+                <td class="wrap">공식 도메인 직접 호출(프록시 없음), 화면·SDR 계산기에 ECB 출처 및 기준일 표기</td>
+              </tr>
+              <tr>
+                <td><strong>World Bank Open Data API</strong><br /><span class="muted">api.worldbank.org</span></td>
+                <td><span class="badge good">CC-BY-4.0</span></td>
+                <td class="wrap">World Bank 출처 표기 및 변경 여부 명시</td>
+                <td class="wrap">공식 도메인 직접 호출, 원수치 그대로 표시 및 CC-BY-4.0 배지 표기</td>
+              </tr>
+              <tr>
+                <td><strong>IMF (DSA · SDR · DataMapper)</strong><br /><span class="muted">imf.org</span></td>
+                <td><span class="badge">IMF Copyright &amp; Usage</span></td>
+                <td class="wrap">비상업적·교육적 활용 시 출처 명시, DataMapper 브라우저 CORS 미지원</td>
+                <td class="wrap">공용 프록시 배제(보안), 공식 SDR 바스켓 가중치·표준 DSA 방정식 로컬 구현 + 로컬 Python/R 코드 안내</td>
+              </tr>
+              <tr>
+                <td><strong>ISO 20022 · IBAN · BIC · LEI · Mojaloop/Interledger</strong></td>
+                <td><span class="badge good">공개 표준 / Apache-2.0</span></td>
+                <td class="wrap">ISO 체크섬(Mod-97-10) 및 공개 XML 구조 검증; 유료 기관 룰셋 재배포 금지</td>
+                <td class="wrap">표준 알고리즘(ISO 7064/13616/9362/17442) 직접 구현, XML은 브라우저 메모리에서만 검증</td>
               </tr>
               <tr>
                 <td><strong>expersso/BIS (현 stefanangrick/BIS)</strong></td>
                 <td><span class="badge good">CC0-1.0 (Public Domain)</span></td>
-                <td class="wrap">저작권 제한 없음(퍼블릭 도메인) — 단, 내려받는 BIS 통계 자체에는 BIS 약관 적용</td>
-                <td class="wrap">브라우저 CSV 파서 및 R/Python 코드 생성기 구현, 원저작자(Eric Persson)·현 관리자(Stefan Angrick) 크레딧 표기</td>
-              </tr>
-              <tr>
-                <td><strong>stock-tools-hub (본 웹앱 코드)</strong></td>
-                <td><span class="badge">MIT License</span></td>
-                <td class="wrap">저작권·허가 고지 유지, 보증 부인</td>
-                <td class="wrap">저장소 루트 <code>LICENSE</code> 준수, 100% 정적 클라이언트 JS/SVG, strict CSP 적용</td>
+                <td class="wrap">퍼블릭 도메인 (다운로드 BIS 통계에는 BIS 약관 적용)</td>
+                <td class="wrap">브라우저 CSV 파서 및 R/Python 코드 생성기 구현</td>
               </tr>
             </tbody>
           </table>
@@ -532,30 +807,34 @@
       </div>
 
       <div class="card">
-        <h2>보안·프라이버시·배포 점검 체크리스트</h2>
+        <h2>보안 하드닝 체크리스트 (Defense-in-Depth)</h2>
         <ul class="check-list">
-          <li><strong>Strict CSP 준수:</strong> <code>script-src 'self'</code>, <code>connect-src 'self' https://stats.bis.org</code>, <code>object-src 'none'</code>, <code>eval</code> 미사용.</li>
-          <li><strong>개인정보·API 키 제로:</strong> 사용자 업로드 CSV는 브라우저 메모리에서만 처리되며 외부 서버로 전송되지 않습니다.</li>
-          <li><strong>오프라인 복원력:</strong> <code>stats.bis.org</code> 네트워크 오류 또는 CORS 차단 시에도 내장 참조 기준선으로 5개 모듈 전체가 정상 작동합니다.</li>
+          <li><strong>엄격한 CSP 화이트리스트:</strong> <code>script-src 'self'</code>, <code>connect-src 'self' https://stats.bis.org https://data-api.ecb.europa.eu https://api.worldbank.org</code>, <code>object-src 'none'</code>, <code>form-action 'none'</code>.</li>
+          <li><strong>서드파티 CORS 프록시 전면 배제:</strong> 공용 프록시(<code>corsproxy.io</code> 등)를 경유하면 트래픽 감청·변조(MITM) 위험이 있으므로 절대 사용하지 않습니다.</li>
+          <li><strong>XXE 및 DoS 방어:</strong> ISO 20022 XML 파싱 전 <code>&lt;!DOCTYPE</code> / <code>&lt;!ENTITY</code> 선언을 선제 차단하고, XML 512KB · CSV 2MB 입력 상한을 적용합니다.</li>
+          <li><strong>XSS 원천 차단:</strong> 모든 외부 API 응답과 사용자 입력(XML 태그값, CSV 셀, IBAN/BIC/LEI)을 <code>escHtml()</code>로 이스케이프 후 렌더링하며 <code>eval()</code>·인라인 핸들러를 전혀 사용하지 않습니다.</li>
+          <li><strong>무전송 로컬 프라이버시:</strong> 사용자가 붙여넣거나 업로드한 결제 전문(<code>pacs.008</code>)과 CSV 파일은 외부로 전송되거나 <code>localStorage</code>에 저장되지 않습니다.</li>
           <li><strong>공식 원문 링크:</strong>
+            <a href="https://github.com/bis-med-it" target="_blank" rel="noopener noreferrer">bis-med-it</a> ·
             <a href="https://data.bis.org/" target="_blank" rel="noopener noreferrer">BIS Data Portal</a> ·
-            <a href="https://www.bis.org/terms_conditions.htm" target="_blank" rel="noopener noreferrer">BIS Terms &amp; Conditions</a> ·
-            <a href="https://github.com/bis-med-it/gingado" target="_blank" rel="noopener noreferrer">gingado</a> ·
-            <a href="https://github.com/bis-med-it/bistro" target="_blank" rel="noopener noreferrer">bistro</a> ·
-            <a href="https://github.com/bis-med-it/BIS_Multisector_Model" target="_blank" rel="noopener noreferrer">BIS_Multisector_Model</a> ·
-            <a href="https://github.com/expersso/BIS" target="_blank" rel="noopener noreferrer">expersso/BIS</a>
+            <a href="https://data.ecb.europa.eu/" target="_blank" rel="noopener noreferrer">ECB Data Portal</a> ·
+            <a href="https://www.imf.org/en/Data" target="_blank" rel="noopener noreferrer">IMF Data</a> ·
+            <a href="https://data.worldbank.org/" target="_blank" rel="noopener noreferrer">World Bank</a> ·
+            <a href="https://github.com/mojaloop" target="_blank" rel="noopener noreferrer">Mojaloop</a> ·
+            <a href="https://github.com/interledger" target="_blank" rel="noopener noreferrer">Interledger</a>
           </li>
         </ul>
       </div>
     </section>
 
     <footer class="app-footer">
-      <span>통계 출처: Bank for International Settlements (BIS) · 비공식 한국어 웹앱 (Not affiliated with or endorsed by the BIS)</span>
-      <span>웹앱 코드: MIT · 참조 스택: Apache-2.0 / CC0-1.0 · <a href="https://github.com/ohhyeongeun/stock-tools-hub/tree/main/apps/bis-open-stack" target="_blank" rel="noopener noreferrer">GitHub 소스</a></span>
+      <span>출처: BIS · ECB · World Bank · IMF · 비공식 한국어 웹앱 (Not affiliated with or endorsed by any institution)</span>
+      <span>웹앱 코드: MIT · 참조 스택: Apache-2.0 / CC0-1.0 / CC-BY-4.0 · <a href="https://github.com/ohhyeongeun/stock-tools-hub/tree/main/apps/bis-open-stack" target="_blank" rel="noopener noreferrer">GitHub 소스</a></span>
     </footer>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
   <script src="app.js"></script>
+  <script src="intl-finance.js"></script>
 </body>
 </html>
