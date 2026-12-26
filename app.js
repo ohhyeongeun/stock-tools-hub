@@ -1,5 +1,20 @@
 const TOOLS = [
   {
+    slug: "open-terminal",
+    name: "OPEN TERMINAL (오픈소스 금융 터미널)",
+    shortName: "OPEN TERMINAL",
+    category: "대시보드·시황",
+    type: "live",
+    status: "실시간",
+    liveUrl: "https://ohhyeongeun.github.io/stock-tools-hub/apps/terminal/",
+    repoUrl: "https://github.com/ohhyeongeun/stock-tools-hub/tree/main/apps/terminal",
+    license: "MIT",
+    language: "HTML/JS",
+    summary: "블룸버그·로이터 터미널에서 영감을 받은 개인용 오픈소스 금융 터미널. 커맨드 바(>), 무료 실시간 API(ECB·Bybit·World Bank·심리지수), TradingView 차트·기술적 신호·기업개요, BIS 리서치 통합.",
+    tip: "상단 커맨드 바(단축키 /)에 NVDA, 삼성전자, KRX:KOSPI, TVC:US10Y 또는 DCF/BOND/LEV 명령을 입력해 터미널처럼 조작하세요.",
+    tags: ["블룸버그대체", "금융터미널", "실시간", "WorldBank", "BIS", "TradingView", "커맨드바"]
+  },
+  {
     slug: "live-market-desk",
     name: "글로벌 라이브 마켓 데스크 (실시간 시세·차트)",
     shortName: "글로벌 라이브 데스크",
@@ -592,6 +607,21 @@ const TOOLS = [
     tip: "금융 인프라·원장 아키텍처와 여수신 백엔드 설계를 학습하거나 자체 핀테크 프로토타입을 구축할 때 참고합니다.",
     cmd: "git clone https://github.com/apache/fineract.git",
     tags: ["Fineract", "Mifos", "코어뱅킹", "원장", "Apache"]
+  },
+  {
+    slug: "bis-open-research",
+    name: "BIS 국제결제은행 오픈소스 (gingado · bistro · BIS R)",
+    category: "외부 큐레이션",
+    type: "code",
+    status: "오픈소스",
+    liveUrl: "",
+    repoUrl: "https://github.com/bis-med-it/gingado",
+    license: "Apache-2.0 / MIT",
+    language: "Python / R",
+    summary: "국제결제은행(BIS)의 경제·금융 머신러닝 라이브러리(gingado), 거시 시계열 예측 모델(bistro), 다국가 멀티섹터 모델 및 R 통계 수집 패키지(expersso/BIS).",
+    tip: "BIS Data Portal(data.bis.org)의 정책금리·신용/GDP 갭·실질실효환율 데이터를 Python(gingado)이나 R(BIS)로 바로 불러와 거시 분석에 결합합니다.",
+    cmd: "pip install gingado",
+    tags: ["BIS", "국제결제은행", "gingado", "bistro", "거시경제", "Python", "R"]
   }
 ];
 

@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OPEN TERMINAL — 개인용 오픈소스 금융 터미널 | stock-tools-hub</title>
+  <meta name="description" content="블룸버그·로이터 터미널에서 영감을 받은 개인용 오픈소스 금융 터미널. 무료 실시간 API(ECB 환율·Bybit 24h·World Bank 거시·심리지수)와 TradingView 멀티 패널, BIS·다모다란·QuantLib 도구 통합." />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top Command Header (Bloomberg-style > Command Bar) -->
+  <header class="term-header">
+    <div class="term-brand">
+      <span class="term-logo" aria-hidden="true">OT</span>
+      <div>
+        <div class="term-title">OPEN TERMINAL</div>
+        <div class="term-sub">FREE LIVE MULTI-ASSET WORKSTATION</div>
+      </div>
+    </div>
+
+    <form class="cmd-form" id="cmd-form" autocomplete="off">
+      <span class="cmd-prompt mono" aria-hidden="true">&gt;</span>
+      <input
+        type="text"
+        id="cmd-input"
+        class="cmd-input mono"
+        placeholder="티커 또는 명령 입력 (예: NVDA, KRX:005930, KRX:KOSPI, TVC:US10Y, DCF, BOND)"
+        aria-label="터미널 명령 및 티커 입력"
+      />
+      <kbd class="cmd-kbd">/</kbd>
+      <button type="submit" class="cmd-go">GO</button>
+    </form>
+
+    <div class="term-actions">
+      <span class="term-clock mono" id="term-clock">KST --:--:--</span>
+      <button type="button" class="t-btn" id="btn-refresh">새로고침</button>
+      <button type="button" class="t-btn" id="btn-theme">라이트</button>
+    </div>
+  </header>
+
+  <!-- Live Scrolling / Flex Market Tape -->
+  <div class="tape-bar" id="tape-bar" aria-label="실시간 시장 시세 바">
+    <div class="tape-item"><span>USD/KRW</span><strong class="mono" id="t-krw">--</strong></div>
+    <div class="tape-item"><span>USD/JPY</span><strong class="mono" id="t-jpy">--</strong></div>
+    <div class="tape-item"><span>EUR/USD</span><strong class="mono" id="t-eur">--</strong></div>
+    <div class="tape-item"><span>USD/CNY</span><strong class="mono" id="t-cny">--</strong></div>
+    <div class="tape-sep"></div>
+    <div class="tape-item"><span>EWY 24h</span><strong class="mono" id="t-ewy">--</strong><em class="mono" id="tc-ewy"></em></div>
+    <div class="tape-item"><span>BTC</span><strong class="mono" id="t-btc">--</strong><em class="mono" id="tc-btc"></em></div>
+    <div class="tape-item"><span>ETH</span><strong class="mono" id="t-eth">--</strong><em class="mono" id="tc-eth"></em></div>
+    <div class="tape-item"><span>GOLD (PAXG)</span><strong class="mono" id="t-gold">--</strong><em class="mono" id="tc-gold"></em></div>
+    <div class="tape-sep"></div>
+    <div class="tape-item"><span>심리지수 (F&amp;G)</span><strong class="mono" id="t-fg">--</strong><em id="tc-fg"></em></div>
+  </div>
+
+  <!-- Quick Ticker & Function Bar -->
+  <div class="quick-bar" id="quick-bar">
+    <span class="q-label mono">QUICK:</span>
+    <button type="button" class="q-chip is-active" data-sym="NASDAQ:NVDA">NVDA</button>
+    <button type="button" class="q-chip" data-sym="KRX:005930">삼성전자</button>
+    <button type="button" class="q-chip" data-sym="KRX:000660">SK하이닉스</button>
+    <button type="button" class="q-chip" data-sym="KRX:KOSPI">KOSPI</button>
+    <button type="button" class="q-chip" data-sym="NASDAQ:NDX">NASDAQ-100</button>
+    <button type="button" class="q-chip" data-sym="SP:SPX">S&amp;P 500</button>
+    <button type="button" class="q-chip" data-sym="TVC:NI225">NIKKEI 225</button>
+    <button type="button" class="q-chip" data-sym="XETR:DAX">DAX 40</button>
+    <button type="button" class="q-chip" data-sym="TVC:US10Y">US 10Y</button>
+    <button type="button" class="q-chip" data-sym="FX_IDC:USDKRW">USD/KRW</button>
+    <button type="button" class="q-chip" data-sym="BYBIT:EWYUSDT.P">EWY 24h</button>
+    <button type="button" class="q-chip" data-sym="BITSTAMP:BTCUSD">BTC/USD</button>
+  </div>
+
+  <!-- Main Multi-Pane Terminal Grid -->
+  <main class="term-grid">
+    <!-- Left Rail: Multi-Asset Watchlist -->
+    <section class="pane pane-wl">
+      <div class="pane-head">
+        <span class="pane-title">WATCHLIST</span>
+        <div class="mini-tabs" id="wl-filter">
+          <button type="button" class="m-tab is-active" data-cat="all">전체</button>
+          <button type="button" class="m-tab" data-cat="kr">한국</button>
+          <button type="button" class="m-tab" data-cat="us">미국</button>
+          <button type="button" class="m-tab" data-cat="global">글로벌</button>
+        </div>
+      </div>
+      <div class="wl-scroll" id="wl-scroll"></div>
+    </section>
+
+    <!-- Center Primary Pane: Interactive Chart / Technicals / Fundamentals -->
+    <section class="pane pane-chart">
+      <div class="pane-head">
+        <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+          <span class="pane-title mono" id="active-sym-title">NASDAQ:NVDA</span>
+          <span class="pane-badge" id="active-sym-name">NVIDIA Corp.</span>
+        </div>
+        <div class="mini-tabs" id="chart-mode-tabs">
+          <button type="button" class="m-tab is-active" data-view="chart">라이브 차트</button>
+          <button type="button" class="m-tab" data-view="tech">기술적 신호</button>
+          <button type="button" class="m-tab" data-view="profile">기업·자산 개요</button>
+        </div>
+      </div>
+      <div class="tv-stage" id="tv-stage"></div>
+    </section>
+
+    <!-- Right Rail: World Bank Macro + BIS Research + Sentiment -->
+    <section class="pane pane-right">
+      <!-- Live Macro Panel (World Bank Open API) -->
+      <div class="sub-pane">
+        <div class="pane-head">
+          <span class="pane-title">GLOBAL MACRO (WORLD BANK LIVE)</span>
+          <span class="pane-badge good" id="macro-status">조회 중</span>
+        </div>
+        <div class="macro-table-wrap">
+          <table class="t-table">
+            <thead>
+              <tr><th>국가</th><th>GDP 성장률</th><th>CPI 물가</th><th>기준연도</th></tr>
+            </thead>
+            <tbody id="macro-tbody">
+              <tr><td colspan="4" class="t-muted">World Bank 공식 통계 불러오는 중...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- BIS & Central Bank Research Panel -->
+      <div class="sub-pane">
+        <div class="pane-head">
+          <span class="pane-title">BIS · OPEN RESEARCH STACK</span>
+          <span class="pane-badge">국제결제은행</span>
+        </div>
+        <div class="bis-list">
+          <a href="https://data.bis.org/" target="_blank" rel="noopener noreferrer">
+            <strong>BIS Data Portal</strong><span>정책금리 · 실질실효환율 · 신용/GDP 통계 ↗</span>
+          </a>
+          <a href="https://github.com/bis-med-it/gingado" target="_blank" rel="noopener noreferrer">
+            <strong>bis-med-it/gingado</strong><span>BIS 경제·금융 머신러닝 Python 라이브러리 ↗</span>
+          </a>
+          <a href="https://github.com/bis-med-it/bistro" target="_blank" rel="noopener noreferrer">
+            <strong>bis-med-it/bistro</strong><span>BIS 시계열 미세조정 거시 예측 모델 ↗</span>
+          </a>
+          <a href="https://github.com/bis-med-it/BIS_Multisector_Model" target="_blank" rel="noopener noreferrer">
+            <strong>BIS_Multisector_Model</strong><span>다국가 거시경제 멀티섹터 모형 ↗</span>
+          </a>
+          <a href="https://github.com/expersso/BIS" target="_blank" rel="noopener noreferrer">
+            <strong>expersso/BIS (R)</strong><span>BIS 통계 CSV 자동 다운로드·파싱 패키지 ↗</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Integrated Quant Workbench Dock -->
+      <div class="sub-pane">
+        <div class="pane-head">
+          <span class="pane-title">BUILT-IN ANALYTICS MODULES</span>
+          <span class="pane-badge">1-CLICK</span>
+        </div>
+        <div class="dock-grid">
+          <a class="dock-btn" href="https://nasdaq100-lab.github.io/apps/damodaran/" target="_blank" rel="noopener"><b>DCF</b><span>다모다란 적정주가</span></a>
+          <a class="dock-btn" href="https://nasdaq100-lab.github.io/apps/leverage/" target="_blank" rel="noopener"><b>LEV</b><span>실제 지수 백테스트</span></a>
+          <a class="dock-btn" href="https://nasdaq100-lab.github.io/apps/bond-curve/" target="_blank" rel="noopener"><b>BOND</b><span>채권·금리 커브</span></a>
+          <a class="dock-btn" href="https://nasdaq100-lab.github.io/apps/tax/" target="_blank" rel="noopener"><b>TAX</b><span>2027 세법 절세</span></a>
+          <a class="dock-btn" href="https://nasdaq100-lab.github.io/apps/ledger/" target="_blank" rel="noopener"><b>BOOK</b><span>복식부기 원장</span></a>
+          <a class="dock-btn" href="../live-market-desk/"><b>DESK</b><span>글로벌 개장 시계</span></a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
