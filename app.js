@@ -1,5 +1,20 @@
 const TOOLS = [
   {
+    slug: "live-market-desk",
+    name: "글로벌 라이브 마켓 데스크 (실시간 시세·차트)",
+    shortName: "글로벌 라이브 데스크",
+    category: "대시보드·시황",
+    type: "live",
+    status: "실시간",
+    liveUrl: "https://ohhyeongeun.github.io/stock-tools-hub/apps/live-market-desk/",
+    repoUrl: "https://github.com/ohhyeongeun/stock-tools-hub/tree/main/apps/live-market-desk",
+    license: "MIT",
+    language: "HTML/JS",
+    summary: "아시아(KRX·JPX·HKEX·SSE·TWSE·ASX·NZX)·유럽(STOXX·DAX·CAC·FTSE)·미국 지수 및 24h 무기한 선물(Bybit EWY·Toobit), ECB 실시간 환율, 거래소 개장 상태판 통합 데스크.",
+    tip: "Bybit·ECB 공개 API 실시간 시세와 TradingView 인터랙티브 차트, 글로벌 중앙은행·거래소 원문 허브를 한 화면에서 즉시 확인합니다.",
+    tags: ["실시간", "KOSPI", "니케이", "DAX", "EWY", "환율", "TradingView", "글로벌시황"]
+  },
+  {
     slug: "damodaran-dcf",
     name: "다모다란 DCF · WACC 밸류에이션",
     shortName: "다모다란 DCF",

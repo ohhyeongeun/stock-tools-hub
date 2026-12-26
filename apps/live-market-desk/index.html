@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>글로벌 라이브 마켓 데스크 | stock-tools-hub</title>
+  <meta name="description" content="아시아·유럽·미국 현물지수, 24시간 지수 무기한 선물(Bybit/Toobit), 실시간 환율, 거래소 개장 상태 및 TradingView 라이브 차트 통합 데스크" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <link rel="stylesheet" href="../lab.css" />
+  <style>
+    .desk-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+    .clock-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .clock-pill { font-family: var(--font-mono); font-size: 12px; font-weight: 700; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); }
+    .session-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 10px; margin-bottom: 16px; }
+    .session-card { padding: 11px 13px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); display: flex; flex-direction: column; gap: 4px; }
+    .session-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; }
+    .st-pill { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; }
+    .st-open { background: var(--good-bg); color: var(--good); }
+    .st-night { background: var(--accent-soft); color: var(--accent); }
+    .st-lunch { background: var(--warn-bg); color: var(--warn); }
+    .st-closed { background: var(--surface-subtle); color: var(--text-soft); }
+    .session-time { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); }
+
+    .desk-main { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 16px; align-items: start; }
+    .wl-tabs { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+    .wl-tab { padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg); font-size: 12px; font-weight: 600; cursor: pointer; }
+    .wl-tab.is-active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .wl-list { display: flex; flex-direction: column; gap: 6px; max-height: 540px; overflow-y: auto; padding-right: 2px; }
+    .wl-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; text-align: left; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); cursor: pointer; transition: border-color 0.15s ease; }
+    .wl-item:hover, .wl-item.is-active { border-color: var(--accent); background: var(--accent-soft); }
+    .wl-name { font-size: 13px; font-weight: 700; display: block; }
+    .wl-sym { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); }
+    .wl-tag { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); color: var(--text-muted); white-space: nowrap; }
+
+    .tv-frame-wrap { width: 100%; height: 480px; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); background: var(--bg); }
+    .tv-frame-wrap iframe { width: 100%; height: 100%; border: 0; }
+    .live-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 10px; margin-bottom: 16px; }
+    .source-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+    .source-box { padding: 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); }
+    .source-box h3 { margin: 0 0 8px; font-size: 13.5px; }
+    .source-links { display: flex; flex-wrap: wrap; gap: 6px; }
+    .source-links a { font-size: 12px; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text-muted); text-decoration: none; }
+    .source-links a:hover { border-color: var(--accent); color: var(--accent); }
+    @media (max-width: 960px) {
+      .desk-main { grid-template-columns: 1fr; }
+      .wl-list { max-height: 280px; }
+      .tv-frame-wrap { height: 380px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="app-header">
+      <div>
+        <p class="eyebrow">GLOBAL LIVE MARKET DESK · ASIA · EUROPE · US · 24/7 PERPS</p>
+        <h1>글로벌 라이브 마켓 데스크</h1>
+        <p class="subtitle">
+          실시간 환율(ECB)·24시간 지수 프록시(Bybit)·전 세계 주요 거래소 개장 상태와
+          아시아·유럽·미국 현물 및 무기한 선물 TradingView 라이브 차트를 한 화면에서 모니터링합니다.
+        </p>
+      </div>
+      <div class="header-actions">
+        <button id="btn-refresh-live" type="button" class="primary">실시간 시세 새로고침</button>
+        <button id="theme-btn" type="button">다크</button>
+      </div>
+    </header>
+
+    <!-- Live Clocks -->
+    <div class="desk-top">
+      <div class="clock-bar">
+        <span class="clock-pill" id="clock-kst">KST --:--:--</span>
+        <span class="clock-pill" id="clock-utc">UTC --:--:--</span>
+        <span class="clock-pill" id="clock-nyc">NYC --:--:--</span>
+      </div>
+      <span class="badge" id="live-feed-status">실시간 API 연결 중...</span>
+    </div>
+
+    <!-- Real-Time API Strip (Bybit EWY/BTC/Gold + ECB Official FX) -->
+    <div class="live-strip" id="live-strip">
+      <div class="kpi"><span class="kpi-label">USD / KRW (ECB 공식)</span><span class="kpi-val" id="fx-krw">--</span><span class="kpi-sub" id="fx-date">로딩 중</span></div>
+      <div class="kpi"><span class="kpi-label">USD / JPY (ECB 공식)</span><span class="kpi-val" id="fx-jpy">--</span><span class="kpi-sub">엔화 기준 환율</span></div>
+      <div class="kpi"><span class="kpi-label">EUR / USD (ECB 공식)</span><span class="kpi-val" id="fx-eur">--</span><span class="kpi-sub">유로/달러</span></div>
+      <div class="kpi"><span class="kpi-label">BYBIT:EWYUSDT (한국 24h)</span><span class="kpi-val" id="px-ewy">--</span><span class="kpi-sub" id="chg-ewy">MSCI Korea 무기한</span></div>
+      <div class="kpi"><span class="kpi-label">BYBIT:BTCUSDT (24h)</span><span class="kpi-val" id="px-btc">--</span><span class="kpi-sub" id="chg-btc">글로벌 위험선호 지표</span></div>
+      <div class="kpi"><span class="kpi-label">BYBIT:PAXGUSDT (금 24h)</span><span class="kpi-val" id="px-gold">--</span><span class="kpi-sub" id="chg-gold">현물 금 연동 토큰</span></div>
+    </div>
+
+    <!-- Live World Exchange Sessions -->
+    <section class="card">
+      <h2>글로벌 거래소 실시간 개장 · 야간장 상태판</h2>
+      <div class="session-grid" id="session-grid"></div>
+    </section>
+
+    <!-- Watchlist + Live TradingView Chart -->
+    <section class="desk-main">
+      <aside class="card">
+        <h2>글로벌 지수 · 선물 워치리스트</h2>
+        <div class="wl-tabs" id="wl-tabs">
+          <button type="button" class="wl-tab is-active" data-region="all">전체</button>
+          <button type="button" class="wl-tab" data-region="asia">아시아</button>
+          <button type="button" class="wl-tab" data-region="europe">유럽</button>
+          <button type="button" class="wl-tab" data-region="us">미국·매크로</button>
+          <button type="button" class="wl-tab" data-region="perp">24h 선물</button>
+        </div>
+        <div class="wl-list" id="wl-list"></div>
+      </aside>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <div>
+            <h2 style="margin:0;" id="active-chart-title">KRX:KOSPI · 코스피 지수</h2>
+            <span class="muted" style="font-size:12px;" id="active-chart-sub">TradingView 라이브 인터랙티브 차트</span>
+          </div>
+          <a id="active-tv-link" href="https://www.tradingview.com/symbols/KRX-KOSPI/" target="_blank" rel="noopener noreferrer" class="btn">TradingView에서 크게 보기 ↗</a>
+        </div>
+        <div class="tv-frame-wrap" id="tv-frame-wrap"></div>
+      </div>
+    </section>
+
+    <!-- Official Exchange, Central Bank & News Primary Sources -->
+    <section class="card">
+      <h2>공식 거래소 · 중앙은행 · 1차 원보도 허브</h2>
+      <div class="source-grid">
+        <div class="source-box">
+          <h3>아시아 · 태평양 거래소</h3>
+          <div class="source-links">
+            <a href="https://global.krx.co.kr/" target="_blank" rel="noopener noreferrer">한국거래소 (KRX) ↗</a>
+            <a href="https://www.jpx.co.jp/english/" target="_blank" rel="noopener noreferrer">일본거래소 (JPX) ↗</a>
+            <a href="https://www.hkex.com.hk/" target="_blank" rel="noopener noreferrer">홍콩거래소 (HKEX) ↗</a>
+            <a href="https://english.sse.com.cn/" target="_blank" rel="noopener noreferrer">상하이거래소 (SSE) ↗</a>
+            <a href="https://www.twse.com.tw/en/" target="_blank" rel="noopener noreferrer">대만거래소 (TWSE) ↗</a>
+            <a href="https://www.asx.com.au/" target="_blank" rel="noopener noreferrer">호주거래소 (ASX) ↗</a>
+            <a href="https://www.nzx.com/" target="_blank" rel="noopener noreferrer">뉴질랜드 (NZX) ↗</a>
+          </div>
+        </div>
+        <div class="source-box">
+          <h3>유럽 · 미국 거래소 &amp; 지수사</h3>
+          <div class="source-links">
+            <a href="https://www.euronext.com/" target="_blank" rel="noopener noreferrer">Euronext ↗</a>
+            <a href="https://www.eurex.com/" target="_blank" rel="noopener noreferrer">Eurex 파생 ↗</a>
+            <a href="https://www.xetra.com/" target="_blank" rel="noopener noreferrer">도이체뵈르제 (Xetra) ↗</a>
+            <a href="https://www.londonstockexchange.com/" target="_blank" rel="noopener noreferrer">런던거래소 (LSE) ↗</a>
+            <a href="https://www.stoxx.com/" target="_blank" rel="noopener noreferrer">STOXX 600 / 50 ↗</a>
+            <a href="https://www.ishares.com/us/products/239681/ishares-msci-south-korea-capped-etf" target="_blank" rel="noopener noreferrer">iShares EWY ↗</a>
+          </div>
+        </div>
+        <div class="source-box">
+          <h3>주요 중앙은행 · 통화정책 일정</h3>
+          <div class="source-links">
+            <a href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm" target="_blank" rel="noopener noreferrer">미국 연준 (FOMC) ↗</a>
+            <a href="https://www.bok.or.kr/" target="_blank" rel="noopener noreferrer">한국은행 (BOK) ↗</a>
+            <a href="https://www.boj.or.jp/en/mopo/mpmsche_minu/" target="_blank" rel="noopener noreferrer">일본은행 (BOJ) ↗</a>
+            <a href="https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html" target="_blank" rel="noopener noreferrer">유럽중앙은행 (ECB) ↗</a>
+            <a href="https://www.bankofengland.co.uk/monetary-policy" target="_blank" rel="noopener noreferrer">영란은행 (BOE) ↗</a>
+          </div>
+        </div>
+        <div class="source-box">
+          <h3>글로벌 속보 · 거시 통계</h3>
+          <div class="source-links">
+            <a href="https://www.reuters.com/markets/" target="_blank" rel="noopener noreferrer">Reuters Markets ↗</a>
+            <a href="https://www.ft.com/markets" target="_blank" rel="noopener noreferrer">Financial Times ↗</a>
+            <a href="https://www.ons.gov.uk/" target="_blank" rel="noopener noreferrer">영국 통계청 (ONS) ↗</a>
+            <a href="https://www.stat.go.jp/english/" target="_blank" rel="noopener noreferrer">일본 총무성 통계국 ↗</a>
+            <a href="https://fred.stlouisfed.org/" target="_blank" rel="noopener noreferrer">미국 FRED ↗</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
