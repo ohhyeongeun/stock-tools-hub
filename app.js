@@ -1,5 +1,35 @@
 const TOOLS = [
   {
+    slug: "nasdaq100-lab",
+    name: "주식 실험실 (NASDAQ100 Lab · 16종)",
+    shortName: "주식 실험실 (16종)",
+    category: "퀀트·백테스트",
+    type: "live",
+    status: "라이브",
+    liveUrl: "https://nasdaq100-lab.github.io/",
+    repoUrl: "https://github.com/Nasdaq100-lab/nasdaq100-lab.github.io",
+    license: "MIT",
+    language: "HTML/JS",
+    summary: "실제 지수(NASDAQ-100·S&P 500·KOSPI 200·SOX) 레버리지 ETF 백테스트, 2027 세법 조문 기반 절세 계좌 최적화, 옵션·거시 시뮬레이션 16종 무광고 통합 실험실.",
+    tip: "별도 로그인·광고 없이 브라우저 로컬에서 실제 지수 백테스트와 2027 세법 기준 ISA·연금저축·IRP 최적 배분을 즉시 실험합니다.",
+    tags: ["주식실험실", "레버리지", "백테스트", "절세", "ISA", "2027세법", "옵션", "16종"]
+  },
+  {
+    slug: "financial-empire",
+    name: "금융제국 (Financial Empire)",
+    shortName: "금융제국 게임",
+    category: "계산기·툴킷",
+    type: "live",
+    status: "라이브",
+    liveUrl: "https://ohhyeongeun.github.io/apps/financial-empire/",
+    repoUrl: "https://github.com/ohhyeongeun/ohhyeongeun.github.io/tree/main/apps/financial-empire",
+    license: "MIT",
+    language: "HTML/JS",
+    summary: "한강 너머 금융가에서 작은 투자사로 시작해 자산 배분·리스크 관리·경영 판단으로 금융 제국을 키우는 시뮬레이션 게임.",
+    tip: "시황 뉴스와 자산 배분, 레버리지·경영 의사결정을 게임 형태로 빠르게 체감합니다.",
+    tags: ["금융제국", "경영게임", "자산배분", "시뮬레이션"]
+  },
+  {
     slug: "spx-0dte-quant-bot",
     name: "SPX 0DTE Quant Bot Lab",
     shortName: "SPX 0DTE 옵션 봇",
