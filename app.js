@@ -15,6 +15,21 @@ const TOOLS = [
     tags: ["블룸버그대체", "금융터미널", "실시간", "WorldBank", "BIS", "TradingView", "커맨드바"]
   },
   {
+    slug: "bis-open-stack",
+    name: "BIS 오픈 리서치 스택 웹 워크벤치",
+    shortName: "BIS 오픈스택",
+    category: "리서치",
+    type: "live",
+    status: "실시간",
+    liveUrl: "https://ohhyeongeun.github.io/stock-tools-hub/apps/bis-open-stack/",
+    repoUrl: "https://github.com/ohhyeongeun/stock-tools-hub/tree/main/apps/bis-open-stack",
+    license: "MIT (BIS/Apache-2.0/CC0)",
+    language: "HTML/JS",
+    summary: "국제결제은행(BIS) Data Portal SDMX v2 라이브 조회(정책금리·REER·신용/GDP 갭), gingado ML·ModelCard, BISTRO 조건부 시나리오, BIS_Multisector 레온티에프 모형, expersso/BIS CSV 파서 및 라이선스 검토 통합 웹앱.",
+    tip: "BIS 공개 API(stats.bis.org/api/v2)를 API 키 없이 직접 호출하며, 오프라인 시 내장 기준선으로 자동 전환됩니다. 6번 탭에서 라이선스 준수 사항을 확인하세요.",
+    tags: ["BIS", "국제결제은행", "SDMX", "gingado", "BISTRO", "Multisector", "레온티에프", "정책금리", "REER", "신용갭"]
+  },
+  {
     slug: "live-market-desk",
     name: "글로벌 라이브 마켓 데스크 (실시간 시세·차트)",
     shortName: "글로벌 라이브 데스크",

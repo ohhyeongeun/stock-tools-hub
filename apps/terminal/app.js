@@ -40,7 +40,8 @@
     TAX: 'https://nasdaq100-lab.github.io/apps/tax/',
     LEDGER: 'https://nasdaq100-lab.github.io/apps/ledger/',
     BOOK: 'https://nasdaq100-lab.github.io/apps/ledger/',
-    DESK: '../live-market-desk/'
+    DESK: '../live-market-desk/',
+    BIS: '../bis-open-stack/'
   };
 
   let activeSym = 'NASDAQ:NVDA';
