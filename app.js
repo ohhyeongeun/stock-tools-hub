@@ -685,6 +685,15 @@ const TOOLS = [
   }
 ];
 
+// Purpose is independent of the existing subject filters and saved app routes.
+const researchApps = new Set(['spatial-econ-lab','land-fiscal-sim','ach-warning-desk','horizon-cla-studio','evidence-workbench','ecos-fiscal-research','korea-fiscal-model','calibration-trainer-oss','bis-open-stack']);
+function matchesPurpose(tool, category) {
+  if (category === '웹앱만') return tool.type === 'live';
+  if (category === '가이드만') return tool.type === 'code';
+  if (category === '연구 실습') return tool.type === 'live' && researchApps.has(tool.slug);
+  if (category === '모의 게임') return ['market12','financial-empire','kr-policy-sim','us-fed-sim'].includes(tool.slug);
+  return tool.category === category;
+}
 const LIVE_APPS = TOOLS.filter((t) => t.type === "live");
 const CODE_TOOLS = TOOLS.filter((t) => t.type === "code");
 
@@ -920,7 +929,7 @@ function renderHome() {
   const items = TOOLS.filter((t) => {
     const catOk =
       state.homeCategory === "전체" ||
-      (state.homeCategory === "즐겨찾기" ? pinned.includes(t.slug) : t.category === state.homeCategory);
+      (state.homeCategory === "즐겨찾기" ? pinned.includes(t.slug) : matchesPurpose(t, state.homeCategory));
     if (!catOk) return false;
     if (!q) return true;
     const hay = [t.name, t.slug, t.category, t.status, t.license, t.language, t.summary, t.tip, ...t.tags].join(" ").toLowerCase();
@@ -945,7 +954,7 @@ function renderHome() {
       <article class="tool-card">
         <div class="card-head">
           <div class="card-title-wrap">
-            <span class="card-category">${esc(t.category)}</span>
+            <span class="card-category">${isLive ? "웹앱" : "가이드"} · ${esc(t.category)}</span>
             <h3 class="card-title">${esc(t.name)}</h3>
           </div>
           <div style="display:flex;align-items:center;gap:6px;">
