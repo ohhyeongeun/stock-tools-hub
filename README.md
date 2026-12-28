@@ -42,3 +42,6 @@
 ## 라이선스
 
 본 허브 사이트 코드는 [MIT License](./LICENSE)입니다. 각 연결 저장소는 개별 저장소의 라이선스를 따릅니다.
+
+### 기업 리서치 워크벤치
+[실행](https://ohhyeongeun.github.io/stock-tools-hub/apps/equity-research-workbench/) — SMIC 공개 리서치의 일반적 분석 흐름(산업·기업, 가설, 사업별 추정, 밸류에이션, 검증)을 독립 구현. 원문 데이터·문장·그림은 복제하지 않음. [리서치 목록](http://snusmic.com/research/)에서 프로텍(동종 PER, pp. 5–8, 18–24), 에이피알(과거 PER 및 민감도, pp. 4–6, 19–25, 부록), OCI홀딩스(SOTP EV/EBITDA, pp. 4–7, 19–25), IBJ Inc.(과거 PER, pp. 5–8, 19–25) PDF를 2026-12-28 확인. 사용자가 가상 기본값을 실제 공시/추정치로 교체, 모든 통화·기간을 일치시켜야 함. 모델은 단순화된 독립 템플릿이며 분석 보고서의 결과나 투자 조언을 재현하지 않음. 테스트: `node --test tests/equity-research.test.cjs`.

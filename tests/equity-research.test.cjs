@@ -1,0 +1,5 @@
+const {test}=require("node:test"),a=require("node:assert/strict"),{calculate}=require("../apps/equity-research-workbench/model.js");
+const x={shares:10,netDebt:50,other:0,price:100,tax:25,interest:10,per:12,segments:[{name:"A",volume:10,unitPrice:100,margin:15,da:20,ev:8,low:-10,base:0,high:10}]};
+test("unit, profit and per/sotp bridge",()=>{const r=calculate(x,"base");a.equal(r.sales,1000);a.equal(r.op,150);a.equal(r.net,105);a.equal(r.eps,10.5);a.equal(r.perPrice,126);a.equal(r.enterprise,1360);a.equal(r.sotpPrice,131);});
+test("scenarios and losses",()=>{a.equal(calculate(x,"low").sales,900);a.equal(calculate(x,"high").sales,1100);const loss={...x,segments:[{...x.segments[0],margin:-10}]};a.equal(calculate(loss,"base").perPrice,null);a.equal(calculate(loss,"base").sotpPrice,null);});
+test("reject missing and invalid",()=>{a.throws(()=>calculate({...x,shares:0},"base"));a.throws(()=>calculate({...x,tax:NaN},"base"));a.throws(()=>calculate({...x,segments:[{...x.segments[0],low:-101}]},"low"));});

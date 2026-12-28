@@ -1,5 +1,20 @@
 const TOOLS = [
   {
+    slug: "equity-research-workbench",
+    name: "기업 리서치 워크벤치 (산업·기업·PER·SOTP)",
+    shortName: "기업 리서치 워크벤치",
+    category: "리서치",
+    type: "live",
+    status: "라이브",
+    liveUrl: "https://ohhyeongeun.github.io/stock-tools-hub/apps/equity-research-workbench/",
+    repoUrl: "https://github.com/ohhyeongeun/stock-tools-hub/tree/main/apps/equity-research-workbench",
+    license: "MIT",
+    language: "HTML/JS",
+    summary: "기업 분석 근거와 사업부 매출·손익 추정, PER·SOTP 및 세 가지 시나리오 비교.",
+    tip: "공시와 가정의 출처를 직접 작성하고 계산 결과를 JSON/CSV로 저장합니다. 기본값은 가상입니다.",
+    tags: ["기업분석", "PER", "SOTP", "민감도", "리서치"]
+  },
+  {
     slug: "open-terminal",
     name: "OPEN TERMINAL (오픈소스 금융 터미널)",
     shortName: "OPEN TERMINAL",
