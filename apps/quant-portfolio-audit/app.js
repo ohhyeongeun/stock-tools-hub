@@ -92,6 +92,15 @@
     const m = mean(arr);
     return Math.sqrt(arr.reduce((a, b) => a + (b - m) * (b - m), 0) / Math.max(1, arr.length - 1));
   }
+  // Treat variation at floating-point noise scale as unavailable, not as an artificial denominator.
+  function hasVariation(values) {
+    if (values.length < 2) return false;
+    const scale = values.reduce((m,v)=>Math.max(m, Math.abs(v)),1);
+    const sigma = std(values);
+    return Number.isFinite(sigma) && sigma > 1e-12 * scale;
+  }
+  const formatMetric = (v,digits,percent=false) =>
+    Number.isFinite(v) ? (v*(percent?100:1)).toFixed(digits)+(percent?"%":"") : "산출 불가";
   function covMatrix(rets, shrink) {
     const n = rets.length, T = rets[0].length;
     const ms = rets.map(mean);
@@ -271,10 +280,10 @@
     const totalRet = bt.eqCurve[T] - 1;
     const cagr = Math.pow(bt.eqCurve[T], 252 / T) - 1;
     const vol = std(bt.portR) * Math.sqrt(252);
-    const sharpe = (cagr - rf) / (vol || 1);
+    const sharpe = hasVariation(bt.portR) ? (cagr-rf)/vol : null;
     const downR = bt.portR.filter((r) => r < 0);
     const downVol = std(downR) * Math.sqrt(252);
-    const sortino = (cagr - rf) / (downVol || 1);
+    const sortino = hasVariation(downR) ? (cagr-rf)/downVol : null;
     const mdd = Math.min(...bt.ddCurve);
 
     const sortedR = bt.portR.slice().sort((a, b) => a - b);
@@ -288,12 +297,20 @@
       covBm += (bt.portR[t] - pMean) * (bmRets[t] - bmMean);
       varBm += (bmRets[t] - bmMean) * (bmRets[t] - bmMean);
     }
-    const beta = covBm / (varBm || 1e-10);
+    const beta = hasVariation(bmRets) ? covBm/varBm : null;
     const bmCagr = Math.pow(bt.bmCurve[T], 252 / T) - 1;
-    const alpha = cagr - (rf + beta * (bmCagr - rf));
+    const alpha = Number.isFinite(beta) ? cagr-(rf+beta*(bmCagr-rf)) : null;
     const diffR = bt.portR.map((r, t) => r - bmRets[t]);
     const te = std(diffR) * Math.sqrt(252);
-    const ir = (cagr - bmCagr) / (te || 1e-10);
+    const ir = hasVariation(diffR) ? (cagr-bmCagr)/te : null;
+    const unavailable = [
+      [sharpe, "Sharpe: 포트폴리오 수익률 변동성 없음"],
+      [sortino, "Sortino: 기존 음수 수익률 표본의 변동성 또는 표본 수 부족"],
+      [beta, "Beta/Alpha: 벤치마크 수익률 변동성 없음"],
+      [ir, "IR: 초과수익률 추적오차 없음"]
+    ].filter(([v])=>!Number.isFinite(v)).map(([,reason])=>reason);
+    const unavailableNote = unavailable.length ? "산출 불가: "+unavailable.join("; ") : "";
+    if (unavailableNote) document.getElementById("audit-status").textContent += " · "+unavailableNote+" (수치 허용오차 적용).";
     const hhi = w.reduce((s, v) => s + v * v, 0);
     const effN = 1 / (hhi || 1);
 
@@ -304,10 +321,10 @@
     document.getElementById("kpi-grid").innerHTML = `
       <div class="kpi"><span class="kpi-label">CAGR / 총수익률</span><span class="kpi-val">${(cagr * 100).toFixed(2)}%</span><span class="kpi-sub">총 ${(totalRet * 100).toFixed(1)}%</span></div>
       <div class="kpi"><span class="kpi-label">연 변동성</span><span class="kpi-val">${(vol * 100).toFixed(2)}%</span><span class="kpi-sub">MDD ${(mdd * 100).toFixed(2)}%</span></div>
-      <div class="kpi"><span class="kpi-label">Sharpe / Sortino</span><span class="kpi-val">${sharpe.toFixed(2)}</span><span class="kpi-sub">Sortino ${sortino.toFixed(2)}</span></div>
+      <div class="kpi"><span class="kpi-label">Sharpe / Sortino</span><span class="kpi-val">${formatMetric(sharpe,2)}</span><span class="kpi-sub">Sortino ${formatMetric(sortino,2)}</span></div>
       <div class="kpi"><span class="kpi-label">VaR / CVaR (95%)</span><span class="kpi-val">${(var95 * 100).toFixed(2)}%</span><span class="kpi-sub">CVaR ${(cvar95 * 100).toFixed(2)}%</span></div>
-      <div class="kpi"><span class="kpi-label">Beta / Alpha</span><span class="kpi-val">${beta.toFixed(2)}</span><span class="kpi-sub">Alpha ${(alpha * 100).toFixed(2)}%</span></div>
-      <div class="kpi"><span class="kpi-label">HHI / 유효자산수</span><span class="kpi-val">${effN.toFixed(2)}</span><span class="kpi-sub">HHI ${hhi.toFixed(3)} · IR ${ir.toFixed(2)}</span></div>
+      <div class="kpi"><span class="kpi-label">Beta / Alpha</span><span class="kpi-val">${formatMetric(beta,2)}</span><span class="kpi-sub">Alpha ${formatMetric(alpha,2,true)}</span></div>
+      <div class="kpi"><span class="kpi-label">HHI / 유효자산수</span><span class="kpi-val">${effN.toFixed(2)}</span><span class="kpi-sub">HHI ${hhi.toFixed(3)} · IR ${formatMetric(ir,2)}</span></div>
     `;
 
     drawLineChart("eq-chart", [
@@ -333,7 +350,7 @@
     corrHtml += `</tbody></table>`;
     document.getElementById("corr-table").innerHTML = corrHtml;
 
-    lastReportMd = `# Quant Portfolio Audit Report\n\n- Source: ${source}\n- Fit period (return dates): ${split.trainStart} – ${split.trainEnd} (${split.k})\n- Holdout period (return dates): ${split.testStart} – ${split.testEnd} (${split.n-split.k})\n- Starting price date: ${split.baseDate}\n- Fixed target weights fitted only on training returns. Repeated tuning against this holdout compromises independence.\n- Assumptions: aligned positive daily prices, 252 trading days/year; user must verify currency, adjustment, source and survivorship. No initial purchase fee; periodic one-way turnover cost. Benchmark excludes costs. Risk ratios retain prior approximate CAGR-numerator conventions; no claim of institutional risk-model validation.\n- ${currentNote || "Long-only target allocation."}\n- Strategy: \`${strat}\`\n- Benchmark: \`${bmCol}\`\n- Train share: ${(fraction*100).toFixed(0)}% | RF: ${(rf*100).toFixed(2)}% | shrinkage: ${shrink} | cap: ${(cap*100).toFixed(0)}% | rebalance: ${rebalEvery} observations | cost: ${costBps} bps\n- CAGR: ${(cagr * 100).toFixed(2)}%\n- Volatility: ${(vol * 100).toFixed(2)}%\n- Sharpe: ${sharpe.toFixed(3)} | Sortino: ${sortino.toFixed(3)}\n- Max Drawdown: ${(mdd * 100).toFixed(2)}%\n- Historical VaR(95%): ${(var95 * 100).toFixed(2)}% | CVaR(95%): ${(cvar95 * 100).toFixed(2)}%\n- Beta: ${beta.toFixed(3)} | Alpha: ${(alpha * 100).toFixed(2)}% | IR: ${ir.toFixed(3)}\n- HHI: ${hhi.toFixed(3)} | Effective N: ${effN.toFixed(2)}\n\n## Training weights & risk contributions (not holdout estimates)\n` +
+    lastReportMd = `# Quant Portfolio Audit Report\n\n- Source: ${source}\n- Fit period (return dates): ${split.trainStart} – ${split.trainEnd} (${split.k})\n- Holdout period (return dates): ${split.testStart} – ${split.testEnd} (${split.n-split.k})\n- Starting price date: ${split.baseDate}\n- Fixed target weights fitted only on training returns. Repeated tuning against this holdout compromises independence.\n- Assumptions: aligned positive daily prices, 252 trading days/year; user must verify currency, adjustment, source and survivorship. No initial purchase fee; periodic one-way turnover cost. Benchmark excludes costs. Risk ratios retain prior approximate CAGR-numerator conventions; no claim of institutional risk-model validation.\n- ${currentNote || "Long-only target allocation."}\n- Strategy: \`${strat}\`\n- Benchmark: \`${bmCol}\`\n- Train share: ${(fraction*100).toFixed(0)}% | RF: ${(rf*100).toFixed(2)}% | shrinkage: ${shrink} | cap: ${(cap*100).toFixed(0)}% | rebalance: ${rebalEvery} observations | cost: ${costBps} bps\n- CAGR: ${(cagr * 100).toFixed(2)}%\n- Volatility: ${(vol * 100).toFixed(2)}%\n- Sharpe: ${formatMetric(sharpe,3)} | Sortino: ${formatMetric(sortino,3)}\n- Max Drawdown: ${(mdd * 100).toFixed(2)}%\n- Historical VaR(95%): ${(var95 * 100).toFixed(2)}% | CVaR(95%): ${(cvar95 * 100).toFixed(2)}%\n- Beta: ${formatMetric(beta,3)} | Alpha: ${formatMetric(alpha,2,true)} | IR: ${formatMetric(ir,3)}\n- ${unavailableNote || "All risk-ratio denominators available"}\n- HHI: ${hhi.toFixed(3)} | Effective N: ${effN.toFixed(2)}\n\n## Training weights & risk contributions (not holdout estimates)\n` +
       assetNames.map((nm, i) => `- ${nm}: weight ${(w[i] * 100).toFixed(2)}%, RC ${(rc[i] * 100).toFixed(2)}%`).join("\n");
   }
 

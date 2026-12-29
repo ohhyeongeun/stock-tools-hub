@@ -47,3 +47,30 @@ function scenarios(source, check) {
 }
 
 test("chronological holdout and runtime regression",()=>scenarios(source,(ok,label)=>assert.ok(ok,label)));
+
+function constantCSV(mode) {
+  let a=100,b=100,m=100; const rows=[];
+  for(let i=0;i<81;i++){
+    if(i&&mode==="flat-benchmark"){a*=i%2===1?1.006:.998;b*=i%3===0?.997:1.002;}
+    if(i&&mode==="no-loss"){a*=i%2===1?1.006:1.001;b*=i%3===0?1.001:1.003;m*=i%2===1?1.002:1.0005;}
+    if(i&&mode==="same-path"){a*=i%2===1?1.006:.998;b=a;m=a;}
+    rows.push([new Date(Date.UTC(2025,0,i+1)).toISOString().slice(0,10),a,b,m].join(","));
+  }
+  return ["date,A,B,BENCH",...rows].join("\n");
+}
+function degenerateScenarios(source,check){
+  const x=boot(source),e=x.elements;x.input("opt-strategy","equal");
+  x.upload(constantCSV("flat"));let report=x.report(),kpi=e["kpi-grid"].innerHTML;
+  check(report.includes("Sharpe: 산출 불가 | Sortino: 산출 불가")&&report.includes("Beta: 산출 불가 | Alpha: 산출 불가 | IR: 산출 불가")&&kpi.match(/산출 불가/g)?.length===5,"five ratios unavailable on all-flat");
+  check(report.includes("CAGR: 0.00%")&&report.includes("Volatility: 0.00%")&&e["audit-status"].textContent.includes("24개")&&e["eq-chart"].innerHTML.includes("<svg")&&!e["btn-export-md"].disabled,"flat results and charts remain valid");
+  check(e["audit-status"].textContent.includes("벤치마크 수익률 변동성 없음")&&report.includes("벤치마크 수익률 변동성 없음"),"reason on screen and export");
+  x.upload(constantCSV("flat-benchmark"));report=x.report();
+  check(report.includes("Beta: 산출 불가 | Alpha: 산출 불가")&&!report.includes("IR: 산출 불가")&&!report.includes("Sharpe: 산출 불가"),"flat benchmark invalidates only benchmark-dependent values");
+  x.upload(constantCSV("no-loss"));report=x.report();
+  check(report.includes("Sortino: 산출 불가")&&!report.includes("Sharpe: 산출 불가"),"no-loss Sortino unavailable");
+  x.input("in-cost","0");x.upload(constantCSV("same-path"));report=x.report();
+  check(report.includes("IR: 산출 불가")&&!report.includes("Beta: 산출 불가"),"same active returns zero tracking error");
+  x.input("in-cost","10");x.click("btn-demo");check(!x.report().includes("산출 불가"),"ordinary metrics still available");
+}
+
+test("degenerate metric denominators remain explicitly unavailable",()=>degenerateScenarios(source,(ok,label)=>assert.ok(ok,label)));
