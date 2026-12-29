@@ -14,7 +14,7 @@
       <div>
         <p class="eyebrow">quant-portfolio-audit · Apache-2.0 · NumPy CLI Companion</p>
         <h1>Quant Portfolio Audit · 포트폴리오 퀀트 검수기</h1>
-        <p class="subtitle">CAGR·Sharpe·Sortino·MDD·역사적 VaR/CVaR(95/99%)·베타·알파·추적오차·HHI 집중도·리스크 기여도·상관행렬 검수와 최소분산/리스크 패리티/최대샤프 최적화, 리밸런싱 백테스트 및 Markdown 리포트 생성.</p>
+        <p class="subtitle">CAGR·Sharpe·Sortino·MDD·역사적 VaR/CVaR(95%)·베타·알파·추적오차·HHI 집중도·리스크 기여도·상관행렬 검수와 최소분산/리스크 패리티/최대샤프 최적화, 리밸런싱 백테스트 및 Markdown 리포트 생성.</p>
       </div>
       <div class="header-actions">
         <span class="badge good">CSV 업로드 / 합성 데모</span>
@@ -60,10 +60,15 @@
             <option value="252">연간 (252일)</option>
           </select>
         </label>
+        <label class="field">훈련 수익률 비율 (%)
+          <input id="train-share" type="number" min="50" max="85" step="5" value="70" />
+        </label>
         <label class="field">벤치마크 열
           <select id="bm-col"></select>
         </label>
       </div>
+      <p>시간순 앞 구간으로 목표 비중을 산출하고 뒤 구간만 검증합니다. 일별 동일 통화·수정 가격 가정(연 252일). 검증 결과를 보며 반복 조정하면 별도 최종 검증이 필요합니다. 위험비율은 기존 CAGR 기반 참고 산식입니다. 초기 매수 비용과 벤치마크 거래비용은 미포함입니다.</p>
+      <p id="audit-status" role="status" aria-live="polite"></p>
       <div class="btn-group">
         <button type="button" class="primary" id="btn-run">검수 · 최적화 실행</button>
         <button type="button" id="btn-demo">합성 샘플 데이터 복원</button>
@@ -71,26 +76,27 @@
       </div>
     </div>
 
+    <h2>표본 외 검증 성과 (holdout)</h2>
     <div class="kpi-grid" id="kpi-grid"></div>
 
     <div class="grid-2">
       <div class="card">
-        <h2>누적 자산곡선 (포트폴리오 vs 벤치마크)</h2>
+        <h2>검증 누적 자산곡선 (포트폴리오 vs 벤치마크)</h2>
         <div class="chart-box" id="eq-chart"></div>
       </div>
       <div class="card">
-        <h2>최대 낙폭(Drawdown) 경로</h2>
+        <h2>검증 최대 낙폭(Drawdown) 경로</h2>
         <div class="chart-box" id="dd-chart"></div>
       </div>
     </div>
 
     <div class="grid-2">
       <div class="card">
-        <h2>비중 비교 & 자산별 리스크 기여도</h2>
+        <h2>훈련 구간 비중 & 위험 기여도</h2>
         <div class="table-wrap" id="weights-table"></div>
       </div>
       <div class="card">
-        <h2>상관행렬 (Correlation Matrix)</h2>
+        <h2>훈련 구간 상관행렬 (비수축)</h2>
         <div class="table-wrap" id="corr-table"></div>
       </div>
     </div>
