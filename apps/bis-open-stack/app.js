@@ -281,36 +281,70 @@
     return { series: out, csv: rows.join('\n') };
   }
 
-  function parseBisSdmxCsv(csvText, countries, freq, startYear) {
+  // Official flat CSV headers use coded values (e.g. R: Real) and may
+  // place EER unit information on a separate series-metadata row.
+  const SERIES_SCHEMA = {
+    WS_CBPOL: { country: 'REF_AREA', dimensions: {}, unit: '368', multiplier: true },
+    WS_EER: { country: 'REF_AREA', dimensions: { EER_TYPE: 'R', EER_BASKET: 'B' }, unit: '882', multiplier: false },
+    WS_CREDIT_GAP: { country: 'BORROWERS_CTY', dimensions: { TC_BORROWERS: 'P', TC_LENDERS: 'A', CG_DTYPE: 'C' }, unit: '770', multiplier: true }
+  };
+
+  function parseBisSdmxCsv(csvText, countries, flow, startYear) {
+    const schema = SERIES_SCHEMA[flow];
+    if (!schema) return null;
+    const freq = FLOW_META[flow].freq;
     const rows = parseCsvText(csvText);
     if (rows.length < 2) return null;
-    const header = rows[0].map((h) => h.trim().toUpperCase());
-    const idxTime = header.findIndex((h) => h === 'TIME_PERIOD' || h.includes('TIME_PERIOD'));
-    const idxVal = header.findIndex((h) => h === 'OBS_VALUE' || h.includes('OBS_VALUE'));
-    const idxCty = header.findIndex((h) => h === 'REF_AREA' || h === 'BORROWERS_CTY' || h.includes('REF_AREA') || h.includes('BORROWERS_CTY'));
-    if (idxTime < 0 || idxVal < 0 || idxCty < 0) return null;
-
-    const map = {};
-    countries.forEach((c) => { map[c] = []; });
+    const header = rows[0].map(h => h.trim().replace(/^\uFEFF/, '').split(':')[0].toUpperCase());
+    if (new Set(header).size !== header.length) return null;
+    const flowCols = ['STRUCTURE_ID', 'DATAFLOW'].filter(k => header.includes(k));
+    const required = ['FREQ', schema.country, 'TIME_PERIOD', 'OBS_VALUE', 'UNIT_MEASURE', ...Object.keys(schema.dimensions)];
+    if (schema.multiplier) required.push('UNIT_MULT');
+    if (!flowCols.length || !required.every(k => header.includes(k))) return null;
+    const idx = Object.fromEntries(header.map((v, i) => [v, i]));
+    const get = (r, k) => (r[idx[k]] ?? '').trim();
+    const code = (r, k) => get(r, k).split(':')[0].trim();
+    const flowMatches = r => flowCols.every(k => {
+      const raw = get(r, k);
+      return raw === `BIS,${flow},1.0` || raw === `BIS:${flow}(1.0)` || raw.startsWith(`BIS:${flow}(1.0):`);
+    });
+    const dimsMatch = r => Object.entries(schema.dimensions).every(([k,v]) => code(r,k) === v);
+    const map = Object.fromEntries(countries.map(c => [c, []]));
     const seen = new Set();
+    const eerUnits = new Set();
     const periodPattern = freq === 'M' ? /^\d{4}-(0[1-9]|1[0-2])$/ : /^\d{4}-Q[1-4]$/;
-    for (let i = 1; i < rows.length; i++) {
-      const r = rows[i];
-      const cty = (r[idxCty] || '').trim().split(':')[0];
-      const period = (r[idxTime] || '').trim();
-      const raw = (r[idxVal] || '').trim();
-      const val = Number(raw);
-      if (Object.hasOwn(map, cty) && periodPattern.test(period) && Number(period.slice(0, 4)) >= Number(startYear) && raw !== '' && Number.isFinite(val)) {
-        const key = `${cty}|${period}`;
-        // Multiple records for one country/period may be different series; do not collapse them silently.
-        if (seen.has(key)) return null;
-        seen.add(key);
-        map[cty].push({ period, value: val });
+    const decimal = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+    // In the official EER flat archive the 2020=100 unit is on a
+    // distinct (frequency/period/value empty) row for the country/type/basket.
+    if (flow === 'WS_EER') for (const r of rows.slice(1)) {
+      const c = code(r, schema.country);
+      if (!get(r,'TIME_PERIOD') && !get(r,'OBS_VALUE') && !code(r,'FREQ') && Object.hasOwn(map,c) && flowMatches(r) && dimsMatch(r)) {
+        if (code(r,'UNIT_MEASURE') && code(r,'UNIT_MEASURE') !== schema.unit) return null;
+        if (code(r,'UNIT_MEASURE') === schema.unit) eerUnits.add(c);
       }
     }
+    for (const r of rows.slice(1)) {
+      if (r.length !== header.length) return null;
+      const cty = code(r, schema.country);
+      const period = get(r, 'TIME_PERIOD');
+      const raw = get(r, 'OBS_VALUE');
+      if (!period && !raw) continue; // non-observation metadata
+      // Do not accept a different series just because its numeric value is finite.
+      if (!Object.hasOwn(map,cty) || !flowMatches(r) || !dimsMatch(r) || code(r,'FREQ') !== freq || !periodPattern.test(period)) return null;
+      const unit = code(r,'UNIT_MEASURE'), mult = code(r,'UNIT_MULT');
+      if (unit !== schema.unit && !(flow === 'WS_EER' && !unit && eerUnits.has(cty))) return null;
+      if (schema.multiplier ? mult !== '0' : mult !== '' && mult !== '0') return null;
+      if (Number(period.slice(0,4)) < Number(startYear)) continue;
+      if (raw === '' || /^(?:NA|NAN)$/i.test(raw)) continue;
+      if (!decimal.test(raw) || !Number.isFinite(Number(raw))) return null;
+      const key = `${cty}|${period}`;
+      if (seen.has(key)) return null;
+      seen.add(key);
+      map[cty].push({ period, value: Number(raw) });
+    }
     let total = 0;
-    Object.keys(map).forEach((c) => {
-      map[c].sort((a, b) => a.period.localeCompare(b.period));
+    Object.keys(map).forEach(c => {
+      map[c].sort((a,b) => a.period.localeCompare(b.period));
       total += map[c].length;
     });
     return total > 0 ? map : null;
@@ -383,7 +417,7 @@
         if (!res.ok) reason = `HTTP ${res.status}`;
         else {
           const text = await res.text();
-          const parsed = parseBisSdmxCsv(text, ctys, FLOW_META[flow].freq, startYear);
+          const parsed = parseBisSdmxCsv(text, ctys, flow, startYear);
           if (parsed) result = { series: parsed, csv: text };
           else reason = 'empty_or_invalid_response';
         }
@@ -454,7 +488,7 @@
     renderLineSvg($('portal-chart'), seriesList, { ariaLabel: meta.title, refLines });
 
     const snapshot = state.portalSnapshot;
-    const reasonLabels = { network_or_cors: '네트워크 또는 CORS', timeout_or_cancelled: '시간 초과', empty_or_invalid_response: '빈 응답 또는 시계열 형식 오류', live_not_requested: '조회하지 않음' };
+    const reasonLabels = { network_or_cors: '네트워크 또는 CORS', timeout_or_cancelled: '시간 초과', empty_or_invalid_response: '빈 응답 또는 시계열·단위 검증 실패', live_not_requested: '조회하지 않음' };
     const missing = snapshot.missing_countries.length ? ` · 미수신 국가: ${snapshot.missing_countries.join(', ')}` : '';
     $('portal-footnote').innerHTML = `
       <span>${escHtml(meta.desc)}</span>
