@@ -1,0 +1,39 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const source=readFileSync(new URL('../apps/bis-open-stack/app.js',import.meta.url),'utf8');
+const sourceEnd=source.indexOf('  wireEvents();\n  const initialHash');
+assert.ok(sourceEnd>0);
+function boot(fetch) {
+  const elements={};
+  const document={getElementById(id){return elements[id]??={innerHTML:'',textContent:'',value:'',disabled:false}}};
+  const window={};
+  const api=new Function('document','window','fetch','return '+source.slice(0,sourceEnd)+' return {state,parseBisSdmxCsv,makePortalSnapshot,portalCsv,yearAgo,loadPortalData,parseCsvText,runParser};\n})();')(document,window,fetch);
+  return {elements,...api};
+}
+const csv='TIME_PERIOD,REF_AREA,OBS_VALUE\n2024-12,KR,1.5\n2025-01,KR,\n2025-11,KR,2\n2025-12,KR,0\n2025-12,US,3\n2025-12,JP,NA\n';
+const ok=(text=csv)=>({ok:true,text:async()=>text});
+test('month / quarter exact comparison, missing is not zero, duplicate rejected',()=>{
+ const x=boot(); const a=x.parseBisSdmxCsv(csv,['KR','US','JP'],'M','2024');
+ assert.deepEqual(a.KR,[{period:'2024-12',value:1.5},{period:'2025-11',value:2},{period:'2025-12',value:0}]);
+ assert.deepEqual(a.JP,[]); assert.equal(x.yearAgo(a.KR,a.KR.at(-1)).value,1.5);
+ assert.equal(x.yearAgo(a.US,a.US.at(-1)),null);
+ assert.equal(x.parseBisSdmxCsv(csv+'2025-12,KR,7\n',['KR'],'M','2024'),null);
+ assert.equal(x.parseBisSdmxCsv(csv,['KR'],'Q','2024'),null);
+ assert.equal(x.yearAgo([{period:'2024-Q1',value:1},{period:'2025-Q2',value:3}],{period:'2025-Q2'}),null);
+});
+test('API and demo snapshots, partial results, actual row exports',async()=>{
+ const x=boot(async()=>ok()); await x.loadPortalData();
+ const s=x.state.portalSnapshot; assert.equal(s.source_kind,'bis_api_response'); assert.equal(s.frequency,'M'); assert.equal(s.live_api,true);
+ assert.deepEqual(s.missing_countries,['XM','JP']); assert.ok(s.retrieved_at); assert.equal(s.series.KR.at(-1).value,0);
+ let rows=x.parseCsvText(x.portalCsv(s)); assert.equal(rows.length,5);assert.ok(rows[1].includes('bis_api_response'));assert.ok(rows.some(r=>r[0]==='2025-12'&&r[1]==='KR'&&r[2]==='0'));
+ assert.match(x.elements['portal-kpis'].innerHTML,/-1.50%p/); assert.match(x.elements['portal-kpis'].innerHTML,/동일 시점 없음/);
+ await x.loadPortalData(false); const fallback=x.state.portalSnapshot; assert.equal(fallback.source_kind,'embedded_unverified_demo');assert.equal(fallback.frequency,'Q');assert.equal(fallback.live_api,false);assert.equal(fallback.retrieved_at,null);assert.equal(fallback.fallback_reason,'live_not_requested'); assert.match(x.portalCsv(fallback),/embedded_unverified_demo/);
+});
+test('failed response and late request do not masquerade as data',async()=>{
+ let resolve; let n=0; const x=boot(()=>++n===1?new Promise(r=>resolve=r):Promise.resolve({ok:false,status:503}));
+ const first=x.loadPortalData(); assert.equal(x.state.portalSnapshot,null);assert.equal(x.elements['btn-bis-json'].disabled,true);
+ x.state.flow='WS_CREDIT_GAP'; await x.loadPortalData(); const latest=x.state.portalSnapshot;
+ assert.equal(latest.fallback_reason,'HTTP 503');assert.equal(latest.dataflow,'WS_CREDIT_GAP');assert.equal(latest.source_kind,'embedded_unverified_demo');
+ resolve(ok()); assert.equal(await first,false); assert.equal(x.state.portalSnapshot,latest);assert.match(x.elements['portal-footnote'].innerHTML,/자동 경보 아님/);assert.doesNotMatch(x.elements['portal-tbody'].innerHTML,/안정|경보/);
+});

@@ -31,7 +31,7 @@
 
     <div class="disclaimer" role="note">
       <strong>출처·비공식 번역·보안 고지 (BIS · IMF · ECB · World Bank Terms):</strong>
-      통계 출처: <strong>BIS · ECB · World Bank · IMF</strong>. 본 웹앱은 독립 오픈소스 프로젝트이며 어떠한 국제기구·중앙은행의 공식 서비스·제휴·보증이 아닙니다.
+      공식 응답은 각 기관 출처를 표시하며, 내장 예시·모형은 공식 실측과 구분합니다. 본 웹앱은 독립 오픈소스 프로젝트이며 어떠한 국제기구·중앙은행의 공식 서비스·제휴·보증이 아닙니다.
       한국어 UI는 <strong>비공식 번역(Unofficial Translation)</strong>이며 무료 교육·실무 참고용입니다. 모든 XML·CSV·계좌식별자 검증은 외부 서버 전송 없이 브라우저 메모리에서만 처리됩니다.
     </div>
 
@@ -87,11 +87,11 @@
         <div class="card-head-row">
           <div>
             <h2>BIS Data Portal · SDMX REST API v2 탐색기</h2>
-            <p class="muted mb-0"><code>https://stats.bis.org/api/v2/data/dataflow/BIS/</code> 조회 (BIS 서버가 브라우저 CORS 미허용 시 내장 BIS 기준선으로 자동 전환).</p>
+            <p class="muted mb-0"><code>https://stats.bis.org/api/v2/data/dataflow/BIS/</code> 조회. 실패하면 출처·공표 시점이 검증되지 않은 내장 분기 예시로 전환합니다. 실제 통계와 섞지 않습니다.</p>
           </div>
           <div class="btn-group">
             <button type="button" class="primary" id="btn-bis-fetch">BIS 조회</button>
-            <button type="button" id="btn-bis-csv">CSV 저장</button>
+            <button type="button" id="btn-bis-csv">CSV 저장 (출처 포함)</button>
             <button type="button" id="btn-bis-json">JSON 저장</button>
           </div>
         </div>
@@ -102,7 +102,7 @@
             <select id="portal-flow">
               <option value="WS_CBPOL">WS_CBPOL — 중앙은행 정책금리 (월간, %)</option>
               <option value="WS_EER">WS_EER — 실질실효환율 REER 광의지수 (월간, 2020=100)</option>
-              <option value="WS_CREDIT_GAP">WS_CREDIT_GAP — 민간신용/GDP 갭 (분기, %p · 바젤III 경보)</option>
+              <option value="WS_CREDIT_GAP">WS_CREDIT_GAP — 민간신용/GDP 갭 (분기, %p · CCyB 참고구간)</option>
             </select>
           </label>
           <label class="field">
@@ -143,10 +143,10 @@
 
       <div class="card">
         <div class="card-head-row">
-          <h2>최근 관측치 요약 테이블</h2>
+          <h2>최근 응답 또는 예시 요약</h2>
           <div class="btn-group">
-            <button type="button" class="sm" id="btn-send-gingado">gingado ML로 보내기 →</button>
-            <button type="button" class="sm" id="btn-send-bistro">BISTRO 시나리오로 보내기 →</button>
+            <button type="button" class="sm" id="btn-send-gingado">국가 선택 · 내장 예시 ML →</button>
+            <button type="button" class="sm" id="btn-send-bistro">국가 선택 · 내장 예시 시나리오 →</button>
           </div>
         </div>
         <div class="table-wrap">
@@ -160,7 +160,7 @@
                 <th class="num">기간 최고</th>
                 <th class="num">기간 최저</th>
                 <th>최신 시점</th>
-                <th>진단</th>
+                <th>참고 구간 (판정 아님)</th>
               </tr>
             </thead>
             <tbody id="portal-tbody"></tbody>
@@ -409,7 +409,7 @@
           <div>
             <h2>gingado · Augmenter · Benchmark · ModelCard 파이프라인</h2>
             <p class="muted mb-0">
-              <code>bis-med-it/gingado</code> (Apache-2.0)의 3대 핵심 구조(SDMX 데이터 증강 → 자동 벤치마크 비교 → JSON ModelCard 문서화)를 브라우저 네이티브 연산으로 실행합니다.
+              <code>bis-med-it/gingado</code> (Apache-2.0)에서 영감을 얻은 독립 브라우저 예시입니다. 내장 분기 예시(2018Q1–2026Q1)만 사용하며 API 응답이나 공식 gingado 실행 결과가 아닙니다.
             </p>
           </div>
           <a class="btn sm" href="https://github.com/bis-med-it/gingado" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
@@ -459,25 +459,25 @@
         <div class="card">
           <h2>검증 구간 예측 비교 (Actual vs Benchmark vs Ridge)</h2>
           <div class="legend-row mb-8">
-            <span class="leg-item"><i class="sw sw-0"></i>실제값 (Actual)</span>
-            <span class="leg-item"><i class="sw sw-1"></i>gingado Benchmark (Bagged Trees)</span>
+            <span class="leg-item"><i class="sw sw-0"></i>내장 예시 목표값</span>
+            <span class="leg-item"><i class="sw sw-1"></i>로컬 Bagged Stump</span>
             <span class="leg-item"><i class="sw sw-2"></i>Candidate (Ridge Regression)</span>
           </div>
           <div class="chart-box" id="ggd-chart"></div>
         </div>
 
         <div class="card">
-          <h2>특성 중요도 (표준화 계수 기여도)</h2>
+          <h2>Ridge 계수 크기 (인과효과 아님)</h2>
           <div id="ggd-importance"></div>
-          <h3 class="mt-12">공식 Python <code>gingado</code> 재현 코드</h3>
+          <h3 class="mt-12">참고용 Python <code>gingado</code> 시작 코드 (미검증)</h3>
           <pre class="code-box" id="ggd-py-code"></pre>
         </div>
       </div>
 
       <div class="card">
         <div class="card-head-row">
-          <h2>자동 생성된 <code>ModelCard</code> (gingado 문서화 스키마)</h2>
-          <span class="badge good">JSON-LD / Audit Ready</span>
+          <h2>자동 생성된 <code>ModelCard</code> (독립 데모 스키마)</h2>
+          <span class="badge good">예시 자료 · 검증 제한</span>
         </div>
         <pre class="code-box" id="ggd-model-card"></pre>
       </div>
@@ -492,7 +492,7 @@
           <div>
             <h2>BISTRO 스타일 거시 시계열 조건부 시나리오 예측</h2>
             <p class="muted mb-0">
-              <code>bis-med-it/bistro</code> (Apache-2.0)의 핵심 워크플로우(무조건부 기준 예측 vs 외생 변수 경로 고정 조건부 시나리오 분석)를 브라우저 ARX/VARX 프록시 엔진으로 즉시 체험합니다.
+              <code>bis-med-it/bistro</code> (Apache-2.0)에서 영감을 얻은 독립 ARX 예시입니다. API 자료가 아닌 내장 분기 예시(2018Q1–2026Q1)와 가정한 계수로 계산합니다. 공식 예측이 아닙니다.
             </p>
           </div>
           <a class="btn sm" href="https://github.com/bis-med-it/bistro" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
@@ -539,14 +539,14 @@
 
       <div class="grid-2">
         <div class="card">
-          <h2>무조건부 기준선 vs 조건부 시나리오 팬차트 (50% / 90% 신뢰대)</h2>
+          <h2>무조건부 기준선 vs 조건부 시나리오 (가정한 예시 범위)</h2>
           <div class="legend-row mb-8">
-            <span class="leg-item"><i class="sw sw-0"></i>과거 실적</span>
+            <span class="leg-item"><i class="sw sw-0"></i>내장 과거 예시</span>
             <span class="leg-item"><i class="sw sw-1"></i>무조건부 기준 예측 (Unconditional)</span>
             <span class="leg-item"><i class="sw sw-3"></i>조건부 시나리오 (Conditional)</span>
           </div>
           <div class="chart-box" id="bistro-chart"></div>
-          <p class="muted mt-8 mb-0">※ 브라우저 실행은 경량 ARX/VARX 계량 프록시입니다. 전체 사전학습 트랜스포머 가중치 추론은 아래 Python/Colab 코드를 사용하세요.</p>
+          <p class="muted mt-8 mb-0">※ 가정한 변동폭으로 그린 범위이며 추정된 신뢰구간이나 공식 BISTRO 추론이 아닙니다.</p>
         </div>
 
         <div class="card">
@@ -559,13 +559,13 @@
                   <th class="num">무조건부 (%)</th>
                   <th class="num">조건부 (%)</th>
                   <th class="num">시나리오 격차 (bp)</th>
-                  <th class="num">90% 구간</th>
+                  <th class="num">가정 범위</th>
                 </tr>
               </thead>
               <tbody id="bistro-tbody"></tbody>
             </table>
           </div>
-          <h3 class="mt-12">공식 <code>bis-med-it/bistro</code> 실행 코드 (Python 3.11)</h3>
+          <h3 class="mt-12">참고용 <code>bis-med-it/bistro</code> 시작 코드 (미검증)</h3>
           <pre class="code-box" id="bistro-py-code"></pre>
         </div>
       </div>
@@ -670,7 +670,7 @@
           <label class="btn" for="parser-file">CSV 파일 열기 (≤2MB)</label>
           <input type="file" id="parser-file" accept=".csv,text/csv" hidden />
           <button type="button" class="primary" id="btn-parser-load-live">현재 Portal 데이터 불러오기</button>
-          <button type="button" id="btn-parser-sample">BIS SDMX-CSV 샘플 로드</button>
+          <button type="button" id="btn-parser-sample">내장 SDMX-CSV 예시 로드</button>
           <button type="button" id="btn-parser-export-csv">정제 CSV 다운로드</button>
           <button type="button" id="btn-parser-export-json">JSON 다운로드</button>
         </div>
@@ -690,7 +690,8 @@
         </div>
 
         <label class="field">
-          BIS CSV 원문 입력 / 붙여넣기
+          CSV 원문 입력 / 붙여넣기
+          <span id="parser-source" class="muted" role="status">사용자 입력 · 출처 미검증</span>
           <textarea id="parser-input" placeholder="TIME_PERIOD,REF_AREA,OBS_VALUE... 형식의 BIS CSV를 붙여넣거나 위 버튼으로 불러오세요."></textarea>
         </label>
       </div>
@@ -763,7 +764,7 @@
                 <td><strong>BIS Data Portal &amp; SDMX v2</strong><br /><span class="muted">data.bis.org / stats.bis.org</span></td>
                 <td><span class="badge">BIS Terms of Permitted Use</span></td>
                 <td class="wrap">출처(BIS) 명시, 비공식 번역 고지, 보증 오인 금지, 추가 과금 금지, As-Is 면책</td>
-                <td class="wrap">상·하단 및 CSV/JSON/ModelCard 내보내기에 BIS 출처·비공식 번역 고지 고정, 완전 무료 공개</td>
+                <td class="wrap">실제 BIS 응답은 출처·수신 시각을 고지. 내장 예시·사용자 입력은 공식 통계로 표시하지 않음</td>
               </tr>
               <tr>
                 <td><strong>BIS GitHub (<code>bis-med-it</code>)</strong><br /><span class="muted">gingado, bistro, Multisector, pysdmx, sdmx-rest4js, marco-BIS</span></td>
