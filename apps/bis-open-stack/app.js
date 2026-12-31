@@ -372,10 +372,10 @@
   }
 
   function portalCsv(snapshot) {
-    const keys = ['TIME_PERIOD','REF_AREA','OBS_VALUE','DATAFLOW','unit','frequency','source_kind','source','checked_at','retrieved_at','requested_url','fallback_reason','requested_countries','missing_countries','notice'];
+    const keys = ['TIME_PERIOD','REF_AREA','OBS_VALUE','DATAFLOW','unit','frequency','source_kind','source','checked_at','retrieved_at','imported_at','reference_url','requested_url','fallback_reason','requested_countries','missing_countries','notice'];
     const quote = value => '"' + String(value ?? '').replace(/"/g, '""') + '"';
     return [keys.join(','), ...Object.entries(snapshot.series).flatMap(([country, rows]) => rows.map(row =>
-      [row.period,country,row.value,snapshot.dataflow,snapshot.unit,snapshot.frequency,snapshot.source_kind,snapshot.source,snapshot.checked_at,snapshot.retrieved_at,snapshot.requested_url,snapshot.fallback_reason,snapshot.requested_countries.join('|'),snapshot.missing_countries.join('|'),snapshot.notice].map(quote).join(',')
+      [row.period,country,row.value,snapshot.dataflow,snapshot.unit,snapshot.frequency,snapshot.source_kind,snapshot.source,snapshot.checked_at,snapshot.retrieved_at,snapshot.imported_at,snapshot.reference_url,snapshot.requested_url,snapshot.fallback_reason,snapshot.requested_countries.join('|'),snapshot.missing_countries.join('|'),snapshot.notice].map(quote).join(',')
     ))].join('\n');
   }
 
@@ -385,27 +385,82 @@
     return arr.find(row => row.period === period) || null;
   }
 
-  async function loadPortalData(tryLive = true) {
+  function beginPortalRequest(message) {
     const request = ++state.portalRequest;
     state.portalController?.abort();
-    const flow = state.flow;
-    const ctys = [...(state.selectedCountries.length ? state.selectedCountries : ['KR'])];
-    const startYear = state.startYear;
-    const url = buildBisApiUrl(flow, ctys, startYear);
+    state.portalController = null;
     state.portalSnapshot = null;
     state.portalSeries = {};
     state.lastRawCsv = '';
     setPortalExports(false);
-    $('portal-url').value = url;
+    $('portal-url').value = buildBisApiUrl(state.flow, state.selectedCountries, state.startYear);
     $('portal-kpis').innerHTML = '';
     $('portal-tbody').innerHTML = '';
     $('portal-legend').innerHTML = '';
     $('portal-chart-title').textContent = '조회 중';
-    $('portal-chart').textContent = '선택한 조건의 응답을 기다리는 중입니다.';
+    $('portal-chart').textContent = message;
     $('portal-footnote').textContent = '';
     const badge = $('api-mode-badge');
     badge.className = 'badge';
-    badge.textContent = 'BIS API 조회 중...';
+    badge.textContent = message;
+    return request;
+  }
+
+  const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
+
+  async function importPortalCsv(file) {
+    const request = beginPortalRequest('로컬 CSV 검증 중...');
+    const flow = state.flow;
+    const countries = [...state.selectedCountries];
+    const startYear = state.startYear;
+    const badge = $('api-mode-badge');
+    try {
+      if (!file || !Number.isFinite(file.size) || file.size <= 0 || file.size > MAX_IMPORT_BYTES) throw Error('CSV 파일은 2MB 이하만 지원합니다.');
+      const text = await file.text();
+      if (request !== state.portalRequest) return false;
+      if (new TextEncoder().encode(text).length > MAX_IMPORT_BYTES) throw Error('CSV 파일 용량 초과');
+      const series = parseBisSdmxCsv(text, countries, flow, startYear);
+      if (!series) throw Error('선택한 흐름·국가·월/분기·단위가 일치하는 BIS SDMX CSV가 필요합니다.');
+      const snapshot = makePortalSnapshot(flow, countries, startYear, null, false, null, series);
+      Object.assign(snapshot, {
+        source_kind: 'bis_csv_user_import',
+        source: 'User-provided BIS-format CSV; publisher and data vintage not independently verified',
+        notice: 'Local user import; schema validated only, not a live API response or certified official data.',
+        frequency: FLOW_META[flow].freq, imported_at: new Date().toISOString(),
+        reference_url: 'https://data.bis.org/help/export'
+      });
+      state.liveMode = false;
+      state.portalSeries = series;
+      state.portalSnapshot = snapshot;
+      // Only canonical numeric rows, not user-controlled source headers or raw metadata.
+      state.lastRawCsv = portalCsv(snapshot);
+      badge.className = 'badge warn';
+      badge.textContent = '사용자 BIS 형식 CSV · 원본 미인증';
+      setPortalExports(true);
+      renderPortalView();
+      return true;
+    } catch (e) {
+      if (request !== state.portalRequest) return false;
+      state.portalSnapshot = null;
+      state.portalSeries = {};
+      state.lastRawCsv = '';
+      setPortalExports(false);
+      badge.className = 'badge warn';
+      badge.textContent = '로컬 CSV 검증 실패';
+      $('portal-chart-title').textContent = 'CSV 불러오기 실패';
+      $('portal-chart').textContent = e.message || 'CSV 읽기 실패';
+      $('portal-footnote').textContent = '이전 결과를 지웠습니다. 조건과 파일을 확인한 뒤 다시 불러오세요.';
+      return false;
+    }
+  }
+
+  async function loadPortalData(tryLive = true) {
+    const request = beginPortalRequest('BIS API 조회 중...');
+    const flow = state.flow;
+    const ctys = [...(state.selectedCountries.length ? state.selectedCountries : ['KR'])];
+    const startYear = state.startYear;
+    const url = buildBisApiUrl(flow, ctys, startYear);
+    const badge = $('api-mode-badge');
     let reason = 'live_not_requested';
     let result = null;
     if (tryLive) {
@@ -445,7 +500,11 @@
   function renderPortalView() {
     const meta = FLOW_META[state.flow];
     const ctys = state.selectedCountries.length ? state.selectedCountries : ['KR'];
-    $('portal-chart-title').textContent = `${meta.title} (${state.liveMode ? 'BIS API 응답' : '내장 분기 예시 · 실측 미검증'})`;
+    const snapshot = state.portalSnapshot;
+    const imported = snapshot.source_kind === 'bis_csv_user_import';
+    const example = !snapshot.live_api && !imported;
+    const prefix = imported ? 'CSV · ' : example ? '예시 · ' : '';
+    $('portal-chart-title').textContent = `${meta.title} (${snapshot.live_api ? 'BIS API 응답' : imported ? '로컬 CSV · 원본 미인증' : '내장 분기 예시 · 실측 미검증'})`;
 
     // Legend
     $('portal-legend').innerHTML = ctys.map((c) => `
@@ -462,7 +521,7 @@
       const changeUnit = meta.unit === 'idx' ? 'pt' : '%p';
       return `
         <div class="kpi">
-          <span class="kpi-label">${state.liveMode ? '' : '예시 · '}${COUNTRIES[c].name} (${c}) · ${last ? last.period : '-'}</span>
+          <span class="kpi-label">${prefix}${COUNTRIES[c].name} (${c}) · ${last ? last.period : '-'}</span>
           <strong class="kpi-val">${last ? last.value.toFixed(2) : '-'}${meta.unit === 'idx' ? '' : meta.unit}</strong>
           <span class="kpi-sub">1년 전 ${prev ? `${escHtml(prev.period)} 대비 ${sign}${diff.toFixed(2)}${changeUnit}` : '동일 시점 없음'}</span>
         </div>
@@ -487,12 +546,11 @@
 
     renderLineSvg($('portal-chart'), seriesList, { ariaLabel: meta.title, refLines });
 
-    const snapshot = state.portalSnapshot;
     const reasonLabels = { network_or_cors: '네트워크 또는 CORS', timeout_or_cancelled: '시간 초과', empty_or_invalid_response: '빈 응답 또는 시계열·단위 검증 실패', live_not_requested: '조회하지 않음' };
     const missing = snapshot.missing_countries.length ? ` · 미수신 국가: ${snapshot.missing_countries.join(', ')}` : '';
     $('portal-footnote').innerHTML = `
       <span>${escHtml(meta.desc)}</span>
-      <span>${snapshot.live_api ? '출처: Bank for International Settlements (BIS) · API 응답 수신 UTC ' + escHtml(snapshot.retrieved_at) : '내장 분기 예시(2018Q1–2026Q1) · 관측 출처/공표 시점 미검증 · 조회 실패: ' + escHtml(reasonLabels[snapshot.fallback_reason] || snapshot.fallback_reason) + ' · 확인 UTC ' + escHtml(snapshot.checked_at)}${escHtml(missing)}. 수신 시각은 공표일이 아닙니다.</span>
+      <span>${snapshot.live_api ? '출처: Bank for International Settlements (BIS) · API 응답 수신 UTC ' + escHtml(snapshot.retrieved_at) : imported ? '사용자가 제공한 BIS 형식 파일 · 스키마만 검증 · 브라우저에 가져온 UTC ' + escHtml(snapshot.imported_at) + ' · 원본·공표일 미인증' : '내장 분기 예시(2018Q1–2026Q1) · 관측 출처/공표 시점 미검증 · 조회 실패: ' + escHtml(reasonLabels[snapshot.fallback_reason] || snapshot.fallback_reason) + ' · 확인 UTC ' + escHtml(snapshot.checked_at)}${escHtml(missing)}. 수신 시각은 공표일이 아닙니다.</span>
       ${state.flow === 'WS_CREDIT_GAP' ? '<span>+2/+10%p는 CCyB 공통 참고구간이며 위기 경보·정책 결정이 아닙니다. <a href="https://www.bis.org/committees/bcbs/basel-consolidated-guidelines/module/cad/20" target="_blank" rel="noopener noreferrer">BCBS 지침</a></span>' : ''}
     `;
 
@@ -511,7 +569,7 @@
       } else if (state.flow === 'WS_EER') {
         label = last.value < 100 ? '지수 100 미만' : last.value > 100 ? '지수 100 초과' : '지수 100';
       }
-      const diag = `<span class="status-pill">${state.liveMode ? '' : '예시 · '}${label}</span>`;
+      const diag = `<span class="status-pill">${prefix}${label}</span>`;
       return `
         <tr>
           <td><strong>${COUNTRIES[c].name}</strong></td>
@@ -1202,6 +1260,11 @@ print(df[["TIME_PERIOD", "OBS_VALUE"]].tail())`;
       });
     });
     $('btn-bis-fetch').addEventListener('click', () => loadPortalData(true));
+    $('portal-file').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      if (file) importPortalCsv(file);
+    });
     $('btn-bis-csv').addEventListener('click', () => {
       const snapshot = state.portalSnapshot;
       if (!snapshot) return;

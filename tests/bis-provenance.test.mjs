@@ -8,7 +8,7 @@ function boot(fetch) {
   const elements={};
   const document={getElementById(id){return elements[id]??={innerHTML:'',textContent:'',value:'',disabled:false}}};
   const window={};
-  const api=new Function('document','window','fetch','return '+source.slice(0,sourceEnd)+' return {state,parseBisSdmxCsv,makePortalSnapshot,portalCsv,yearAgo,loadPortalData,parseCsvText,runParser};\n})();')(document,window,fetch);
+  const api=new Function('document','window','fetch','return '+source.slice(0,sourceEnd)+' return {state,parseBisSdmxCsv,makePortalSnapshot,portalCsv,yearAgo,loadPortalData,importPortalCsv,parseCsvText,runParser};\n})();')(document,window,fetch);
   return {elements,...api};
 }
 const header='STRUCTURE_ID,FREQ:Frequency,REF_AREA:Reference area,TIME_PERIOD,OBS_VALUE,UNIT_MEASURE,UNIT_MULT';
@@ -56,4 +56,33 @@ test('strict flow, series identity, decimal, unit and multiplier',()=>{
  assert.equal(parseEer(eer.replace(',,,882',',,,999')),null);
  assert.equal(parseEer(eerHeader+'\nBIS:WS_EER(1.0),M,R,B,KR,2025-12,95.2,'),null);
  assert.equal(x.parseBisSdmxCsv(csv.replace('368: Per cent per year','770'),['KR','US','JP'],'WS_CBPOL','2024'),null);
+});
+
+test('local BIS format CSV is not live, preserves exact units and fails closed',async()=>{
+ const x=boot(async()=>{throw Error('unexpected fetch')});
+ const file={size:Buffer.byteLength(csv),text:async()=>csv};
+ assert.equal(await x.importPortalCsv(file),true);
+ const s=x.state.portalSnapshot;assert.equal(s.source_kind,'bis_csv_user_import');assert.equal(s.live_api,false);
+ assert.equal(s.retrieved_at,null);assert.equal(s.requested_url,null);assert.equal(s.frequency,'M');
+ assert.ok(s.imported_at);assert.equal(s.series.KR.at(-1).value,0);
+ assert.match(x.portalCsv(s),/bis_csv_user_import/);
+ assert.match(x.elements['portal-chart-title'].textContent,/로컬 CSV/);
+ assert.doesNotMatch(x.elements['portal-footnote'].innerHTML,/API 응답 수신|내장 분기 예시/);
+ assert.equal(await x.importPortalCsv({size:5,text:async()=> 'wrong'}),false);
+ assert.equal(x.state.portalSnapshot,null);assert.equal(x.elements['btn-bis-json'].disabled,true);
+ assert.equal(await x.importPortalCsv({size:3*1024*1024,text:async()=>{throw Error('must not read')}}),false);
+});
+test('late file and API cannot override each other',async()=>{
+ let resolveFile,resolveApi;
+ const x=boot(()=>new Promise(r=>resolveApi=r));
+ const oldApi=x.loadPortalData();
+ const oldFile=x.importPortalCsv({size:100,text:()=>new Promise(r=>resolveFile=r)});
+ const latest=x.importPortalCsv({size:Buffer.byteLength(csv),text:async()=>csv});
+ assert.equal(await latest,true);const expected=x.state.portalSnapshot;
+ resolveFile('wrong');assert.equal(await oldFile,false);
+ resolveApi(ok());assert.equal(await oldApi,false);
+ assert.equal(x.state.portalSnapshot,expected);
+ let late;const pending=x.importPortalCsv({size:100,text:()=>new Promise(r=>late=r)});
+ await x.loadPortalData(false);const demo=x.state.portalSnapshot;
+ late(csv);assert.equal(await pending,false);assert.equal(x.state.portalSnapshot,demo);
 });

@@ -119,6 +119,13 @@
           </label>
         </div>
 
+        <div class="form-row mt-12">
+          <label class="field">
+            BIS 형식 로컬 CSV (최대 2MB)
+            <input id="portal-file" type="file" accept=".csv,text/csv" />
+          </label>
+          <p class="muted">API 연결 실패 시 <a href="https://data.bis.org/help/export" target="_blank" rel="noopener noreferrer">BIS 선택 자료 CSV 다운로드 안내</a>를 참고하세요. 위에서 선택한 흐름·국가·빈도·단위의 SDMX CSV만 허용합니다. 원본 인증이 아닌 스키마 검증이며, 파일은 브라우저 안에서만 읽습니다. 선택 조건 변경 시 API 조회로 돌아갑니다.</p>
+        </div>
         <div class="chip-bar" id="portal-countries" aria-label="국가 선택">
           <span class="chip-label">국가:</span>
           <button type="button" class="chip-toggle active" data-cty="KR">한국 (KR)</button>
