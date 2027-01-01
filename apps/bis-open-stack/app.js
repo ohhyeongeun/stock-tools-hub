@@ -168,9 +168,28 @@
     return rows;
   }
 
+  // Calendar axes are opt-in: only the BIS Portal uses observed monthly/quarterly dates.
+  function periodOrdinal(period, frequency) {
+    const match = frequency === 'M' ? /^(\d{4})-(0[1-9]|1[0-2])$/.exec(period)
+      : frequency === 'Q' ? /^(\d{4})-Q([1-4])$/.exec(period) : null;
+    return match ? Number(match[1]) * (frequency === 'M' ? 12 : 4) + Number(match[2]) - 1 : null;
+  }
+
+  function ordinalPeriod(ordinal, frequency) {
+    const perYear = frequency === 'M' ? 12 : 4;
+    const year = String(Math.floor(ordinal / perYear)).padStart(4, '0');
+    const part = ordinal % perYear + 1;
+    return frequency === 'M' ? `${year}-${String(part).padStart(2, '0')}` : `${year}-Q${part}`;
+  }
+
   // Generic SVG multi-line chart renderer (zero CDN)
   function renderLineSvg(container, seriesList, opts = {}) {
-    const W = 760, H = 290;
+    const calendar = opts.calendarFrequency === 'M' || opts.calendarFrequency === 'Q';
+    // The Portal chart has 8px padding on both sides. Use actual content width
+    // on small screens so labels are not scaled down with a 760px viewBox.
+    const measured = Number(container.clientWidth) - 16;
+    const W = calendar && measured > 0 ? Math.max(200, Math.min(760, measured)) : 760;
+    const H = 290;
     const padL = 52, padR = 20, padT = 18, padB = 34;
     const plotW = W - padL - padR;
     const plotH = H - padT - padB;
@@ -196,9 +215,13 @@
     minY -= margin;
     maxY += margin;
 
-    const xOf = (idx) => padL + (allPeriods.length === 1 ? plotW / 2 : (idx / (allPeriods.length - 1)) * plotW);
+    const ordinals = calendar ? allPeriods.map(p => periodOrdinal(p, opts.calendarFrequency)) : [];
+    const useCalendar = calendar && ordinals.every(Number.isFinite);
+    const start = useCalendar ? ordinals[0] : 0;
+    const span = useCalendar ? ordinals[ordinals.length - 1] - start : allPeriods.length - 1;
+    const xOf = (idx) => padL + (span === 0 ? plotW / 2 : (idx / span) * plotW);
     const yOf = (v) => padT + ((maxY - v) / (maxY - minY)) * plotH;
-    const pIndex = new Map(allPeriods.map((p, i) => [p, i]));
+    const pIndex = new Map(allPeriods.map((p, i) => [p, useCalendar ? ordinals[i] - start : i]));
 
     let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${escHtml(opts.ariaLabel || '시계열 차트')}">`;
 
@@ -234,22 +257,39 @@
     seriesList.forEach((s) => {
       const valid = s.points.filter((p) => Number.isFinite(p.y));
       if (valid.length === 0) return;
-      const d = valid.map((p, idx) => `${idx === 0 ? 'M' : 'L'}${xOf(pIndex.get(p.x)).toFixed(1)},${yOf(p.y).toFixed(1)}`).join(' ');
+      const breaks = (a, b) => useCalendar && pIndex.get(b.x) - pIndex.get(a.x) !== 1;
+      const d = valid.map((p, idx) => `${idx === 0 || breaks(valid[idx - 1], p) ? 'M' : 'L'}${xOf(pIndex.get(p.x)).toFixed(1)},${yOf(p.y).toFixed(1)}`).join(' ');
       const dash = s.dashed ? 'stroke-dasharray="6 4"' : '';
       svg += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.width || 2.2}" ${dash} stroke-linejoin="round" stroke-linecap="round"/>`;
-      const last = valid[valid.length - 1];
-      svg += `<circle cx="${xOf(pIndex.get(last.x)).toFixed(1)}" cy="${yOf(last.y).toFixed(1)}" r="3.2" fill="${s.color}"/>`;
+      // Keep the final marker, and make isolated observations (including 0) visible.
+      valid.forEach((p, idx) => {
+        const isolated = useCalendar && (idx === 0 || breaks(valid[idx - 1], p)) &&
+          (idx === valid.length - 1 || breaks(p, valid[idx + 1]));
+        if (idx === valid.length - 1 || isolated) {
+          svg += `<circle cx="${xOf(pIndex.get(p.x)).toFixed(1)}" cy="${yOf(p.y).toFixed(1)}" r="3.2" fill="${s.color}"/>`;
+        }
+      });
     });
 
-    // X-axis labels (up to 7 evenly spaced)
-    const step = Math.max(1, Math.floor((allPeriods.length - 1) / 6));
-    for (let i = 0; i < allPeriods.length; i += step) {
-      const x = xOf(i);
-      svg += `<text x="${x.toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="10.5" fill="currentColor" fill-opacity="0.65">${escHtml(allPeriods[i])}</text>`;
-    }
-    if ((allPeriods.length - 1) % step !== 0) {
-      const lastIdx = allPeriods.length - 1;
-      svg += `<text x="${xOf(lastIdx).toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="10.5" fill="currentColor" fill-opacity="0.65">${escHtml(allPeriods[lastIdx])}</text>`;
+    // Calendar labels show elapsed periods, including periods without a point.
+    if (useCalendar) {
+      const count = Math.min(span + 1, Math.max(2, Math.min(6, Math.floor(plotW / 86) + 1)));
+      for (let i = 0; i < count; i++) {
+        const offset = count === 1 ? 0 : Math.round(i * span / (count - 1));
+        const anchor = count === 1 ? 'middle' : i === 0 ? 'start' : i === count - 1 ? 'end' : 'middle';
+        svg += `<text x="${xOf(offset).toFixed(1)}" y="${H - 10}" text-anchor="${anchor}" font-size="10.5" fill="currentColor" fill-opacity="0.65">${ordinalPeriod(start + offset, opts.calendarFrequency)}</text>`;
+      }
+    } else {
+      // Other charts retain their existing categorical labels.
+      const step = Math.max(1, Math.floor((allPeriods.length - 1) / 6));
+      for (let i = 0; i < allPeriods.length; i += step) {
+        const x = xOf(i);
+        svg += `<text x="${x.toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="10.5" fill="currentColor" fill-opacity="0.65">${escHtml(allPeriods[i])}</text>`;
+      }
+      if ((allPeriods.length - 1) % step !== 0) {
+        const lastIdx = allPeriods.length - 1;
+        svg += `<text x="${xOf(lastIdx).toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="10.5" fill="currentColor" fill-opacity="0.65">${escHtml(allPeriods[lastIdx])}</text>`;
+      }
     }
 
     svg += '</svg>';
@@ -497,6 +537,28 @@
     return true;
   }
 
+  function renderPortalChart() {
+    if (!state.portalSnapshot) return;
+    const meta = FLOW_META[state.flow];
+    const ctys = state.selectedCountries.length ? state.selectedCountries : ['KR'];
+    // Chart
+    const seriesList = ctys.map((c) => ({
+      name: c,
+      color: COUNTRIES[c].color,
+      points: (state.portalSeries[c] || []).map((p) => ({ x: p.period, y: p.value }))
+    }));
+
+    const refLines = [];
+    if (state.flow === 'WS_CREDIT_GAP') {
+      refLines.push({ y: 2, color: '#d97706', label: '공통 참고 하한 +2%p' });
+      refLines.push({ y: 10, color: '#dc2626', label: '공통 참고 상한 +10%p' });
+    } else if (state.flow === 'WS_EER') {
+      refLines.push({ y: 100, color: '#64748b', label: '기준선 2020=100' });
+    }
+
+    renderLineSvg($('portal-chart'), seriesList, { ariaLabel: meta.title, refLines, calendarFrequency: state.portalSnapshot.frequency });
+  }
+
   function renderPortalView() {
     const meta = FLOW_META[state.flow];
     const ctys = state.selectedCountries.length ? state.selectedCountries : ['KR'];
@@ -529,27 +591,13 @@
     }).join('');
     $('portal-kpis').innerHTML = kpiHtml;
 
-    // Chart
-    const seriesList = ctys.map((c) => ({
-      name: c,
-      color: COUNTRIES[c].color,
-      points: (state.portalSeries[c] || []).map((p) => ({ x: p.period, y: p.value }))
-    }));
-
-    const refLines = [];
-    if (state.flow === 'WS_CREDIT_GAP') {
-      refLines.push({ y: 2, color: '#d97706', label: '공통 참고 하한 +2%p' });
-      refLines.push({ y: 10, color: '#dc2626', label: '공통 참고 상한 +10%p' });
-    } else if (state.flow === 'WS_EER') {
-      refLines.push({ y: 100, color: '#64748b', label: '기준선 2020=100' });
-    }
-
-    renderLineSvg($('portal-chart'), seriesList, { ariaLabel: meta.title, refLines });
+    renderPortalChart();
 
     const reasonLabels = { network_or_cors: '네트워크 또는 CORS', timeout_or_cancelled: '시간 초과', empty_or_invalid_response: '빈 응답 또는 시계열·단위 검증 실패', live_not_requested: '조회하지 않음' };
     const missing = snapshot.missing_countries.length ? ` · 미수신 국가: ${snapshot.missing_countries.join(', ')}` : '';
     $('portal-footnote').innerHTML = `
       <span>${escHtml(meta.desc)}</span>
+      <span>가로축은 경과 월·분기 기준입니다. 선이 끊긴 구간은 해당 국가의 관측값이 없는 기간이며, 0으로 채우지 않습니다.</span>
       <span>${snapshot.live_api ? '출처: Bank for International Settlements (BIS) · API 응답 수신 UTC ' + escHtml(snapshot.retrieved_at) : imported ? '사용자가 제공한 BIS 형식 파일 · 스키마만 검증 · 브라우저에 가져온 UTC ' + escHtml(snapshot.imported_at) + ' · 원본·공표일 미인증' : '내장 분기 예시(2018Q1–2026Q1) · 관측 출처/공표 시점 미검증 · 조회 실패: ' + escHtml(reasonLabels[snapshot.fallback_reason] || snapshot.fallback_reason) + ' · 확인 UTC ' + escHtml(snapshot.checked_at)}${escHtml(missing)}. 수신 시각은 공표일이 아닙니다.</span>
       ${state.flow === 'WS_CREDIT_GAP' ? '<span>+2/+10%p는 CCyB 공통 참고구간이며 위기 경보·정책 결정이 아닙니다. <a href="https://www.bis.org/committees/bcbs/basel-consolidated-guidelines/module/cad/20" target="_blank" rel="noopener noreferrer">BCBS 지침</a></span>' : ''}
     `;
@@ -1215,6 +1263,7 @@ print(df[["TIME_PERIOD", "OBS_VALUE"]].tail())`;
       const p = $(`panel-${id}`);
       if (p) p.hidden = id !== target;
     });
+    if (target === 'portal') renderPortalChart();
     if (window.location.hash !== `#${target}`) {
       history.replaceState(null, '', `#${target}`);
     }
@@ -1237,6 +1286,20 @@ print(df[["TIME_PERIOD", "OBS_VALUE"]].tail())`;
       const h = window.location.hash.replace('#', '');
       if (h) switchTab(h);
     });
+
+    // Redraw only the Portal chart when its visible width changes.
+    if (typeof ResizeObserver === 'function') {
+      let lastWidth = 0;
+      const chart = $('portal-chart');
+      const observer = new ResizeObserver(() => {
+        const width = chart.clientWidth;
+        if (width !== lastWidth) {
+          lastWidth = width;
+          if (width > 0) renderPortalChart();
+        }
+      });
+      observer.observe(chart);
+    }
 
     // Tab 1: Portal
     $('portal-flow').addEventListener('change', (e) => {
