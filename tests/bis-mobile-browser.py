@@ -73,7 +73,8 @@ def check_layout(page):
       return {width,outer:document.documentElement.scrollWidth,
         selectFits:[...select.options].every(o=>canvas.measureText(o.textContent).width
           <=select.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight)-20),
-        guideFits:g.scrollWidth<=g.clientWidth,selectRight:select.getBoundingClientRect().right,
+        guideFits:g.scrollWidth<=g.clientWidth,fileFits:f.scrollWidth<=f.clientWidth,
+        selectRight:select.getBoundingClientRect().right,
         fileRight:f.getBoundingClientRect().right, selectHeight:select.getBoundingClientRect().height,
         fileHeight:f.getBoundingClientRect().height, fg:gs.color,bg:gs.backgroundColor,
         ticksFit:ticks.every(r=>r.left>=box.left-1&&r.right<=box.right+1),
@@ -81,7 +82,7 @@ def check_layout(page):
         tables:[...document.querySelectorAll('#panel-portal .table-wrap')].map(t=>({width:t.clientWidth,scroll:t.scrollWidth,right:t.getBoundingClientRect().right}))
       };
     }""")
-    assert result['outer']==result['width'] and result['selectFits'] and result['guideFits'],result
+    assert result['outer']==result['width'] and result['selectFits'] and result['guideFits'] and result['fileFits'],result
     assert result['selectRight']<=result['width'] and result['fileRight']<=result['width'],result
     assert result['ticksFit'] and not result['ticksOverlap'],result
     assert all(t['right']<=result['width'] and t['scroll']>=t['width'] for t in result['tables']),result
@@ -119,7 +120,19 @@ def run(browser,root,width):
     page.route('**/*',route);page.goto(URL)
     expect(page.locator('#api-mode-badge')).to_contain_text('내장 예시')
     flow=page.locator('#portal-flow')
-    assert flow.get_attribute('aria-describedby')=='portal-flow-guide'
+    def check_flow_desc(expected_flow, required_terms):
+        desc_id = f'portal-flow-desc-{expected_flow}'
+        assert flow.get_attribute('aria-describedby') == desc_id
+        desc_el = page.locator(f'#{desc_id}')
+        expect(desc_el).to_be_visible()
+        desc_text = desc_el.inner_text()
+        for term in required_terms:
+            assert term in desc_text, (expected_flow, term, desc_text)
+        for other_flow in FLOWS:
+            if other_flow != expected_flow:
+                assert other_flow not in desc_text, (expected_flow, other_flow, desc_text)
+
+    check_flow_desc('WS_CBPOL', ['WS_CBPOL', '연율 %'])
     assert flow.locator('option').evaluate_all('(xs)=>xs.map(x=>x.value)')==FLOWS
     guide=page.locator('#portal-flow-guide')
     for term in FLOWS+['연율 %','2020=100','분기, %p','CCyB']:
@@ -128,9 +141,16 @@ def run(browser,root,width):
     # Real keyboard interaction with native select, not custom menu.
     flow.focus();flow.press('ArrowDown');flow.press('Enter')
     expect(flow).to_have_value('WS_EER');expect(page.locator('#api-mode-badge')).to_contain_text('내장 예시')
+    check_flow_desc('WS_EER', ['WS_EER', '2020=100'])
     change(page,'WS_CBPOL')
+    check_flow_desc('WS_CBPOL', ['WS_CBPOL', '연율 %'])
     page.locator('#portal-start').select_option('2022');expect(page.locator('#api-mode-badge')).to_contain_text('내장 예시')
-    n=len(remote);load(page,next(root.glob('긴이름*.csv')));check_chart(page);check_layout(page)
+    n=len(remote);long_csv=next(root.glob('긴이름*.csv'));load(page,long_csv);check_chart(page);check_layout(page)
+    # Explicit platform/design limitation: native <input type="file"> shadow text is
+    # not exposed to DOM measurement, and app.js intentionally clears e.target.value
+    # on change so the same file can be re-selected without leaking raw filenames.
+    file_state=page.locator('#portal-file').evaluate('(el)=>({value:el.value,files:el.files.length,overflow:el.scrollWidth>el.clientWidth})')
+    assert file_state=={'value':'','files':0,'overflow':False},file_state
     exports(page,root,'WS_CBPOL',{(c,d):float(v) for d,c,v in MONTHLY if v!=''})
     assert len(remote)==n
     page.locator('#theme-btn').click();check_layout(page)
@@ -139,7 +159,7 @@ def run(browser,root,width):
     page.set_viewport_size({'width':390 if width==1440 else 1440,'height':900})
     page.wait_for_timeout(300);check_layout(page);check_chart(page)
     page.set_viewport_size({'width':width,'height':900});page.wait_for_timeout(300)
-    change(page,'WS_CREDIT_GAP');n=len(remote);load(page,root/'quarter.csv');check_chart(page,True);check_layout(page)
+    change(page,'WS_CREDIT_GAP');check_flow_desc('WS_CREDIT_GAP',['WS_CREDIT_GAP','분기, %p','CCyB']);n=len(remote);load(page,root/'quarter.csv');check_chart(page,True);check_layout(page)
     exports(page,root,'WS_CREDIT_GAP',{('KR','2025-Q4'):0,('KR','2026-Q1'):1,('KR','2026-Q3'):5})
     assert len(remote)==n
     if ARCHIVES:

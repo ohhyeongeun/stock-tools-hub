@@ -99,7 +99,7 @@
         <div class="form-row mt-12">
           <label class="field">
             BIS 통계 데이터플로우
-            <select id="portal-flow" aria-describedby="portal-flow-guide">
+            <select id="portal-flow" aria-describedby="portal-flow-desc-WS_CBPOL">
               <option value="WS_CBPOL">중앙은행 정책금리</option>
               <option value="WS_EER">실질실효환율 (REER)</option>
               <option value="WS_CREDIT_GAP">민간신용/GDP 갭</option>
@@ -120,9 +120,9 @@
         </div>
 
         <div id="portal-flow-guide" class="portal-flow-guide">
-          <p><strong>WS_CBPOL</strong> 중앙은행 정책금리 · 월간, 연율 %</p>
-          <p><strong>WS_EER</strong> 실질실효환율 광의지수 · 월간, 2020=100</p>
-          <p><strong>WS_CREDIT_GAP</strong> 민간신용/GDP 갭 · 분기, %p (CCyB 참고구간)</p>
+          <p id="portal-flow-desc-WS_CBPOL" data-flow="WS_CBPOL"><strong>WS_CBPOL</strong> 중앙은행 정책금리 · 월간, 연율 %</p>
+          <p id="portal-flow-desc-WS_EER" data-flow="WS_EER"><strong>WS_EER</strong> 실질실효환율 광의지수 · 월간, 2020=100</p>
+          <p id="portal-flow-desc-WS_CREDIT_GAP" data-flow="WS_CREDIT_GAP"><strong>WS_CREDIT_GAP</strong> 민간신용/GDP 갭 · 분기, %p (CCyB 참고구간)</p>
         </div>
 
         <div class="form-row mt-12">
@@ -850,5 +850,6 @@
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
   <script src="app.js"></script>
   <script src="intl-finance.js"></script>
+  <script src="portal-a11y.js"></script>
 </body>
 </html>
