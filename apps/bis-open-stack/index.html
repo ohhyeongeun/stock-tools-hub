@@ -99,10 +99,10 @@
         <div class="form-row mt-12">
           <label class="field">
             BIS 통계 데이터플로우
-            <select id="portal-flow">
-              <option value="WS_CBPOL">WS_CBPOL — 중앙은행 정책금리 (월간, %)</option>
-              <option value="WS_EER">WS_EER — 실질실효환율 REER 광의지수 (월간, 2020=100)</option>
-              <option value="WS_CREDIT_GAP">WS_CREDIT_GAP — 민간신용/GDP 갭 (분기, %p · CCyB 참고구간)</option>
+            <select id="portal-flow" aria-describedby="portal-flow-guide">
+              <option value="WS_CBPOL">중앙은행 정책금리</option>
+              <option value="WS_EER">실질실효환율 (REER)</option>
+              <option value="WS_CREDIT_GAP">민간신용/GDP 갭</option>
             </select>
           </label>
           <label class="field">
@@ -117,6 +117,12 @@
             API 요청 URL (SDMX v2 CSV)
             <input type="text" id="portal-url" class="mono" readonly />
           </label>
+        </div>
+
+        <div id="portal-flow-guide" class="portal-flow-guide">
+          <p><strong>WS_CBPOL</strong> 중앙은행 정책금리 · 월간, 연율 %</p>
+          <p><strong>WS_EER</strong> 실질실효환율 광의지수 · 월간, 2020=100</p>
+          <p><strong>WS_CREDIT_GAP</strong> 민간신용/GDP 갭 · 분기, %p (CCyB 참고구간)</p>
         </div>
 
         <div class="form-row mt-12">
